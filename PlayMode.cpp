@@ -2,10 +2,11 @@
 
 #include "LitColorTextureProgram.hpp"
 
+#include <fstream> 
 #include "DrawLines.hpp"
 #include "Mesh.hpp"
 #include "Load.hpp"
-#include "UI.hpp"
+#include "Scene.hpp"
 #include "gl_errors.hpp"
 #include "data_path.hpp"
 
@@ -94,9 +95,9 @@ std::vector<SceneData> loadScenes(const std::string &filename) {
 
     return scenes;
 }
-
-PlayMode::PlayMode() : scene(*hexapod_scene) {
 	std::vector<SceneData> scenes = loadScenes(data_path("text.txt"));
+
+// PlayMode::PlayMode() : scene(*hexapod_scene) {
 	// //get pointers to leg for convenience:
 	// for (auto &transform : scene.transforms) {
 	// 	if (transform.name == "Hip.FL") hip = &transform;
@@ -118,7 +119,7 @@ PlayMode::PlayMode() : scene(*hexapod_scene) {
 	// //start music loop playing:
 	// // (note: position will be over-ridden in update())
 	// leg_tip_loop = Sound::loop_3D(*dusty_floor_sample, 1.0f, get_leg_tip_position(), 10.0f);
-}
+// }
 
 PlayMode::~PlayMode() {
 }
@@ -188,54 +189,54 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 
 void PlayMode::update(float elapsed) {
 
-	//slowly rotates through [0,1):
-	wobble += elapsed / 10.0f;
-	wobble -= std::floor(wobble);
+	// //slowly rotates through [0,1):
+	// wobble += elapsed / 10.0f;
+	// wobble -= std::floor(wobble);
 
-	hip->rotation = hip_base_rotation * glm::angleAxis(
-		glm::radians(5.0f * std::sin(wobble * 2.0f * float(M_PI))),
-		glm::vec3(0.0f, 1.0f, 0.0f)
-	);
-	upper_leg->rotation = upper_leg_base_rotation * glm::angleAxis(
-		glm::radians(7.0f * std::sin(wobble * 2.0f * 2.0f * float(M_PI))),
-		glm::vec3(0.0f, 0.0f, 1.0f)
-	);
-	lower_leg->rotation = lower_leg_base_rotation * glm::angleAxis(
-		glm::radians(10.0f * std::sin(wobble * 3.0f * 2.0f * float(M_PI))),
-		glm::vec3(0.0f, 0.0f, 1.0f)
-	);
+	// hip->rotation = hip_base_rotation * glm::angleAxis(
+	// 	glm::radians(5.0f * std::sin(wobble * 2.0f * float(M_PI))),
+	// 	glm::vec3(0.0f, 1.0f, 0.0f)
+	// );
+	// upper_leg->rotation = upper_leg_base_rotation * glm::angleAxis(
+	// 	glm::radians(7.0f * std::sin(wobble * 2.0f * 2.0f * float(M_PI))),
+	// 	glm::vec3(0.0f, 0.0f, 1.0f)
+	// );
+	// lower_leg->rotation = lower_leg_base_rotation * glm::angleAxis(
+	// 	glm::radians(10.0f * std::sin(wobble * 3.0f * 2.0f * float(M_PI))),
+	// 	glm::vec3(0.0f, 0.0f, 1.0f)
+	// );
 
-	//move sound to follow leg tip position:
-	leg_tip_loop->set_position(get_leg_tip_position(), 1.0f / 60.0f);
+	// //move sound to follow leg tip position:
+	// leg_tip_loop->set_position(get_leg_tip_position(), 1.0f / 60.0f);
 
-	//move camera:
-	{
+	// //move camera:
+	// {
 
-		//combine inputs into a move:
-		constexpr float PlayerSpeed = 30.0f;
-		glm::vec2 move = glm::vec2(0.0f);
-		if (left.pressed && !right.pressed) move.x =-1.0f;
-		if (!left.pressed && right.pressed) move.x = 1.0f;
-		if (down.pressed && !up.pressed) move.y =-1.0f;
-		if (!down.pressed && up.pressed) move.y = 1.0f;
+	// 	//combine inputs into a move:
+	// 	constexpr float PlayerSpeed = 30.0f;
+	// 	glm::vec2 move = glm::vec2(0.0f);
+	// 	if (left.pressed && !right.pressed) move.x =-1.0f;
+	// 	if (!left.pressed && right.pressed) move.x = 1.0f;
+	// 	if (down.pressed && !up.pressed) move.y =-1.0f;
+	// 	if (!down.pressed && up.pressed) move.y = 1.0f;
 
-		//make it so that moving diagonally doesn't go faster:
-		if (move != glm::vec2(0.0f)) move = glm::normalize(move) * PlayerSpeed * elapsed;
+	// 	//make it so that moving diagonally doesn't go faster:
+	// 	if (move != glm::vec2(0.0f)) move = glm::normalize(move) * PlayerSpeed * elapsed;
 
-		glm::mat4x3 frame = camera->transform->make_parent_from_local();
-		glm::vec3 frame_right = frame[0];
-		//glm::vec3 up = frame[1];
-		glm::vec3 frame_forward = -frame[2];
+	// 	glm::mat4x3 frame = camera->transform->make_parent_from_local();
+	// 	glm::vec3 frame_right = frame[0];
+	// 	//glm::vec3 up = frame[1];
+	// 	glm::vec3 frame_forward = -frame[2];
 
-		camera->transform->position += move.x * frame_right + move.y * frame_forward;
-	}
+	// 	camera->transform->position += move.x * frame_right + move.y * frame_forward;
+	// }
 
-	{ //update listener to camera position:
-		glm::mat4x3 frame = camera->transform->make_parent_from_local();
-		glm::vec3 frame_right = frame[0];
-		glm::vec3 frame_at = frame[3];
-		Sound::listener.set_position_right(frame_at, frame_right, 1.0f / 60.0f);
-	}
+	// { //update listener to camera position:
+	// 	glm::mat4x3 frame = camera->transform->make_parent_from_local();
+	// 	glm::vec3 frame_right = frame[0];
+	// 	glm::vec3 frame_at = frame[3];
+	// 	Sound::listener.set_position_right(frame_at, frame_right, 1.0f / 60.0f);
+	// }
 
 	//reset button press counters:
 	left.downs = 0;
@@ -254,68 +255,40 @@ static void draw_centered_text(DrawLines &lines, std::string const &txt, glm::ve
 					glm::vec3(H, 0, 0), glm::vec3(0, H, 0), color);
 }
 
-void PlayMode::draw(glm::uvec2 const &drawable_size)
-{
-	// update camera aspect ratio for drawable:
-	camera->aspect = float(drawable_size.x) / float(drawable_size.y);
+void PlayMode::draw(glm::uvec2 const &drawable_size) {
+    // Setup for DrawLines (UI rendering):
+    glDisable(GL_DEPTH_TEST);
+    float aspect = float(drawable_size.x) / float(drawable_size.y);
+    float drop_shadow_offset = 2.0f / drawable_size.y;
+    DrawLines lines(glm::mat4(
+        1.0f / aspect, 0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 1.0f, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f
+    ));
 
-	// set up light type and position for lit_color_texture_program:
-	//  TODO: consider using the Light(s) in the scene to do this
-	glUseProgram(lit_color_texture_program->program);
-	glUniform1i(lit_color_texture_program->LIGHT_TYPE_int, 1);
-	glUniform3fv(lit_color_texture_program->LIGHT_DIRECTION_vec3, 1, glm::value_ptr(glm::vec3(0.0f, 0.0f, -1.0f)));
-	glUniform3fv(lit_color_texture_program->LIGHT_ENERGY_vec3, 1, glm::value_ptr(glm::vec3(1.0f, 1.0f, 0.95f)));
-	glUseProgram(0);
+    // --- Render current scene ---
+    const SceneData& scene = scenes[currentSceneIndex]; // currentSceneIndex can be tracked to switch scenes
+    draw_centered_text(lines, scene.title, glm::vec2(0.0f, 0.8f), 0.1f, drop_shadow_offset); // Scene Title
+    draw_centered_text(lines, scene.description, glm::vec2(0.0f, 0.5f), 0.08f, drop_shadow_offset); // Scene Description
 
-	glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
-	glClearDepth(1.0f); // 1.0 is actually the default value to clear the depth buffer to, but FYI you can change it.
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    // Render options
+    float y_offset = 0.3f; // Starting point for options
+    for (const std::string& option : scene.options) {
+        draw_centered_text(lines, option, glm::vec2(0.0f, y_offset), 0.08f, drop_shadow_offset);
+        y_offset -= 0.1f; // Adjust for next option
+    }
 
-	glEnable(GL_DEPTH_TEST);
-	glDepthFunc(GL_LESS); // this is the default depth comparison function, but FYI you can change it.
+    // Render text lines (optional)
+    for (const std::string& text : scene.textLines) {
+        draw_centered_text(lines, text, glm::vec2(0.0f, y_offset), 0.08f, drop_shadow_offset);
+        y_offset -= 0.1f; // Adjust for next line of text
+    }
 
-	scene.draw(*camera);
-
-	{ // use DrawLines to overlay some text:
-		glDisable(GL_DEPTH_TEST);
-		float aspect = float(drawable_size.x) / float(drawable_size.y);
-		float drop_shadow_offset = 2.0f / drawable_size.y;
-		DrawLines lines(glm::mat4(
-			1.0f / aspect, 0.0f, 0.0f, 0.0f,
-			0.0f, 1.0f, 0.0f, 0.0f,
-			0.0f, 0.0f, 1.0f, 0.0f,
-			0.0f, 0.0f, 0.0f, 1.0f));
-
-		// --- HUD ---
-		constexpr float H_hud = 0.08f;
-		draw_centered_text(lines, "Money left: $" + std::to_string(money), glm::vec2(-0.70f * aspect, 0.85f), H_hud, drop_shadow_offset);
-		draw_centered_text(lines, "Expected Rank: " + std::to_string(expected_rank), glm::vec2(-0.46f * aspect, 0.85f), H_hud, drop_shadow_offset);
-
-		glm::vec2 teacher_size = glm::vec2(0.42f * aspect, 0.16f);
-		// --- Grader ---
-		{
-			glm::vec2 center = glm::vec2(-0.30 * aspect, -0.65f);
-			draw_box(lines, center - 0.5f * teacher_size, center + 0.5f * teacher_size);
-			draw_centered_text(lines, "Grader", center, H_btn, drop_shadow_offset);
-		}
-
-		// --- Proctor ---
-		{
-			glm::vec2 center = glm::vec2(0.30 * aspect, -0.65f);
-			draw_box(lines, center - 0.5f * teacher_size, center + 0.5f * teacher_size);
-			draw_centered_text(lines, "Grader", center, H_btn, drop_shadow_offset);
-		}
-
-		// --- Ready ---
-		{
-			glm::vec2 center = glm::vec2(0.0f * aspect, -0.85f);
-			draw_centered_text(lines, "I'm ready for the exam", center, H_btn, drop_shadow_offset);
-		}
-	}
-	GL_ERRORS();
+    GL_ERRORS();
 }
 
-glm::vec3 PlayMode::get_leg_tip_position() {
-	//the vertex position here was read from the model in blender:
-	return lower_leg->make_world_from_local() * glm::vec4(-1.26137f, -11.861f, 0.0f, 1.0f);
-}
+// glm::vec3 PlayMode::get_leg_tip_position() {
+// 	//the vertex position here was read from the model in blender:
+// 	return lower_leg->make_world_from_local() * glm::vec4(-1.26137f, -11.861f, 0.0f, 1.0f);
+// }
