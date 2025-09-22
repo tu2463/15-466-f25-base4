@@ -2,11 +2,10 @@
 
 #include "LitColorTextureProgram.hpp"
 
-#include <fstream> 
+#include <fstream>
 #include "DrawLines.hpp"
 #include "Mesh.hpp"
 #include "Load.hpp"
-#include "Scene.hpp"
 #include "gl_errors.hpp"
 #include "data_path.hpp"
 
@@ -14,278 +13,207 @@
 
 #include <random>
 
-// GLuint hexapod_meshes_for_lit_color_texture_program = 0;
-// Load< MeshBuffer > hexapod_meshes(LoadTagDefault, []() -> MeshBuffer const * {
-// 	MeshBuffer const *ret = new MeshBuffer(data_path("hexapod.pnct"));
-// 	hexapod_meshes_for_lit_color_texture_program = ret->make_vao_for_program(lit_color_texture_program->program);
-// 	return ret;
-// });
+Load<Sound::Sample> dusty_floor_sample(LoadTagDefault, []() -> Sound::Sample const *
+									   { return new Sound::Sample(data_path("dusty-floor.opus")); });
 
-// Load< Scene > hexapod_scene(LoadTagDefault, []() -> Scene const * {
-// 	return new Scene(data_path("hexapod.scene"), [&](Scene &scene, Scene::Transform *transform, std::string const &mesh_name){
-// 		Mesh const &mesh = hexapod_meshes->lookup(mesh_name);
+Load<Sound::Sample> honk_sample(LoadTagDefault, []() -> Sound::Sample const *
+								{ return new Sound::Sample(data_path("honk.wav")); });
 
-// 		scene.drawables.emplace_back(transform);
-// 		Scene::Drawable &drawable = scene.drawables.back();
+std::vector<Page> loadPages(const std::string &filename)
+{
+	std::vector<Page> pages;
+	std::ifstream file(filename);
 
-// 		drawable.pipeline = lit_color_texture_program_pipeline;
+	if (!file.is_open())
+	{
+		throw std::runtime_error("Failed to open text file.");
+	}
 
-// 		drawable.pipeline.vao = hexapod_meshes_for_lit_color_texture_program;
-// 		drawable.pipeline.type = mesh.type;
-// 		drawable.pipeline.start = mesh.start;
-// 		drawable.pipeline.count = mesh.count;
+	std::string line;
+	Page current_page;
 
-// 	});
-// });
+	while (std::getline(file, line))
+	{
+		// Skip empty lines
+		if (line.empty())
+		{
+			continue;
+		}
 
-Load< Sound::Sample > dusty_floor_sample(LoadTagDefault, []() -> Sound::Sample const * {
-	return new Sound::Sample(data_path("dusty-floor.opus"));
-});
+		// If line starts with "Page:", it's a new page
+		if (line.find("Page:") == 0)
+		{
+			if (!current_page.title.empty())
+			{
+				pages.push_back(current_page); // Push the previous page
+			}
+			current_page = Page();
+			current_page.title = line.substr(7); // Extract page name
+		}
+		else if (line.find("ID:") == 0)
+		{
+			current_page.id = std::stoi(line.substr(3));
+		}
+		// If line starts with "Description:", it's the description for the current page
+		else if (line.find("Description:") == 0)
+		{
+			current_page.description = line.substr(12); // Extract description
+		}
+		// If line starts with "Option:", it's an option for the current page
+		else if (line.find("Option:") == 0)
+		{
+			current_page.options.push_back(line.substr(8)); // Extract option
+		}
+		// If line starts with "Text:", it's just a line of text
+		else if (line.find("Text: --") == 0)
+		{
+			current_page.textLines.push_back(line.substr(8)); // Extract text line
+		}
+	}
 
+	// Add the last page
+	if (!current_page.title.empty())
+	{
+		pages.push_back(current_page);
+	}
 
-Load< Sound::Sample > honk_sample(LoadTagDefault, []() -> Sound::Sample const * {
-	return new Sound::Sample(data_path("honk.wav"));
-});
-
-std::vector<SceneData> loadScenes(const std::string &filename) {
-    std::vector<SceneData> scenes;
-    std::ifstream file(filename);
-
-    if (!file.is_open()) {
-        throw std::runtime_error("Failed to open text file.");
-    }
-
-    std::string line;
-    std::string currentTitle;
-    std::string currentDescription;
-    SceneData currentScene;
-
-    while (std::getline(file, line)) {
-        // Skip empty lines
-        if (line.empty()) {
-            continue;
-        }
-
-        // If line starts with "Scene:", it's a new scene
-        if (line.find("Scene:") == 0) {
-            if (!currentScene.title.empty()) {
-                scenes.push_back(currentScene); // Push the previous scene
-            }
-            currentScene = SceneData();
-            currentScene.title = line.substr(7); // Extract scene name
-        }
-        // If line starts with "Description:", it's the description for the current scene
-        else if (line.find("Description:") == 0) {
-            currentScene.description = line.substr(12); // Extract description
-        }
-        // If line starts with "Option:", it's an option for the current scene
-        else if (line.find("Option:") == 0) {
-            currentScene.options.push_back(line.substr(8)); // Extract option
-        }
-        // If line starts with "Text:", it's just a line of text
-        else if (line.find("Text: --") == 0) {
-            currentScene.textLines.push_back(line.substr(8)); // Extract text line
-        }
-    }
-
-    // Add the last scene
-    if (!currentScene.title.empty()) {
-        scenes.push_back(currentScene);
-    }
-
-    return scenes;
-}
-	std::vector<SceneData> scenes = loadScenes(data_path("text.txt"));
-
-// PlayMode::PlayMode() : scene(*hexapod_scene) {
-	// //get pointers to leg for convenience:
-	// for (auto &transform : scene.transforms) {
-	// 	if (transform.name == "Hip.FL") hip = &transform;
-	// 	else if (transform.name == "UpperLeg.FL") upper_leg = &transform;
-	// 	else if (transform.name == "LowerLeg.FL") lower_leg = &transform;
-	// }
-	// if (hip == nullptr) throw std::runtime_error("Hip not found.");
-	// if (upper_leg == nullptr) throw std::runtime_error("Upper leg not found.");
-	// if (lower_leg == nullptr) throw std::runtime_error("Lower leg not found.");
-
-	// hip_base_rotation = hip->rotation;
-	// upper_leg_base_rotation = upper_leg->rotation;
-	// lower_leg_base_rotation = lower_leg->rotation;
-
-	// //get pointer to camera for convenience:
-	// if (scene.cameras.size() != 1) throw std::runtime_error("Expecting scene to have exactly one camera, but it has " + std::to_string(scene.cameras.size()));
-	// camera = &scene.cameras.front();
-
-	// //start music loop playing:
-	// // (note: position will be over-ridden in update())
-	// leg_tip_loop = Sound::loop_3D(*dusty_floor_sample, 1.0f, get_leg_tip_position(), 10.0f);
-// }
-
-PlayMode::~PlayMode() {
+	return pages;
 }
 
-bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size) {
+PlayMode::PlayMode()
+{
+	// Load the pages from the text file
+	pages = loadPages(data_path("text.txt"));
+}
 
-	if (evt.type == SDL_EVENT_KEY_DOWN) {
-		if (evt.key.key == SDLK_ESCAPE) {
+PlayMode::~PlayMode()
+{
+}
+
+bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
+{
+
+	if (evt.type == SDL_EVENT_KEY_DOWN)
+	{
+		if (evt.key.key == SDLK_ESCAPE)
+		{
 			SDL_SetWindowRelativeMouseMode(Mode::window, false);
 			return true;
-		} else if (evt.key.key == SDLK_A) {
+		}
+		else if (evt.key.key == SDLK_A)
+		{
 			left.downs += 1;
 			left.pressed = true;
 			return true;
-		} else if (evt.key.key == SDLK_D) {
+		}
+		else if (evt.key.key == SDLK_D)
+		{
 			right.downs += 1;
 			right.pressed = true;
 			return true;
-		} else if (evt.key.key == SDLK_W) {
+		}
+		else if (evt.key.key == SDLK_W)
+		{
 			up.downs += 1;
 			up.pressed = true;
 			return true;
-		} else if (evt.key.key == SDLK_S) {
+		}
+		else if (evt.key.key == SDLK_S)
+		{
 			down.downs += 1;
 			down.pressed = true;
 			return true;
-		} else if (evt.key.key == SDLK_SPACE) {
-			if (honk_oneshot) honk_oneshot->stop();
-			honk_oneshot = Sound::play_3D(*honk_sample, 0.3f, glm::vec3(4.6f, -7.8f, 6.9f)); //hardcoded position of front of car, from blender
 		}
-	} else if (evt.type == SDL_EVENT_KEY_UP) {
-		if (evt.key.key == SDLK_A) {
+		else if (evt.key.key == SDLK_SPACE)
+		{
+			if (honk_oneshot)
+				honk_oneshot->stop();
+			honk_oneshot = Sound::play_3D(*honk_sample, 0.3f, glm::vec3(4.6f, -7.8f, 6.9f)); // hardcoded position of front of car, from blender
+		}
+	}
+	else if (evt.type == SDL_EVENT_KEY_UP)
+	{
+		if (evt.key.key == SDLK_A)
+		{
 			left.pressed = false;
 			return true;
-		} else if (evt.key.key == SDLK_D) {
+		}
+		else if (evt.key.key == SDLK_D)
+		{
 			right.pressed = false;
 			return true;
-		} else if (evt.key.key == SDLK_W) {
+		}
+		else if (evt.key.key == SDLK_W)
+		{
 			up.pressed = false;
 			return true;
-		} else if (evt.key.key == SDLK_S) {
+		}
+		else if (evt.key.key == SDLK_S)
+		{
 			down.pressed = false;
 			return true;
 		}
-	} else if (evt.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-		if (SDL_GetWindowRelativeMouseMode(Mode::window) == false) {
-			SDL_SetWindowRelativeMouseMode(Mode::window, true);
-			return true;
-		}
-	} else if (evt.type == SDL_EVENT_MOUSE_MOTION) {
-		if (SDL_GetWindowRelativeMouseMode(Mode::window) == true) {
-			glm::vec2 motion = glm::vec2(
-				evt.motion.xrel / float(window_size.y),
-				-evt.motion.yrel / float(window_size.y)
-			);
-			camera->transform->rotation = glm::normalize(
-				camera->transform->rotation
-				* glm::angleAxis(-motion.x * camera->fovy, glm::vec3(0.0f, 1.0f, 0.0f))
-				* glm::angleAxis(motion.y * camera->fovy, glm::vec3(1.0f, 0.0f, 0.0f))
-			);
-			return true;
-		}
 	}
+	// else if (evt.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+	// {
+	// 	if (SDL_GetWindowRelativeMouseMode(Mode::window) == false)
+	// 	{
+	// 		SDL_SetWindowRelativeMouseMode(Mode::window, true);
+	// 		return true;
+	// 	}
+	// }
 
 	return false;
 }
 
-void PlayMode::update(float elapsed) {
-
-	// //slowly rotates through [0,1):
-	// wobble += elapsed / 10.0f;
-	// wobble -= std::floor(wobble);
-
-	// hip->rotation = hip_base_rotation * glm::angleAxis(
-	// 	glm::radians(5.0f * std::sin(wobble * 2.0f * float(M_PI))),
-	// 	glm::vec3(0.0f, 1.0f, 0.0f)
-	// );
-	// upper_leg->rotation = upper_leg_base_rotation * glm::angleAxis(
-	// 	glm::radians(7.0f * std::sin(wobble * 2.0f * 2.0f * float(M_PI))),
-	// 	glm::vec3(0.0f, 0.0f, 1.0f)
-	// );
-	// lower_leg->rotation = lower_leg_base_rotation * glm::angleAxis(
-	// 	glm::radians(10.0f * std::sin(wobble * 3.0f * 2.0f * float(M_PI))),
-	// 	glm::vec3(0.0f, 0.0f, 1.0f)
-	// );
-
-	// //move sound to follow leg tip position:
-	// leg_tip_loop->set_position(get_leg_tip_position(), 1.0f / 60.0f);
-
-	// //move camera:
-	// {
-
-	// 	//combine inputs into a move:
-	// 	constexpr float PlayerSpeed = 30.0f;
-	// 	glm::vec2 move = glm::vec2(0.0f);
-	// 	if (left.pressed && !right.pressed) move.x =-1.0f;
-	// 	if (!left.pressed && right.pressed) move.x = 1.0f;
-	// 	if (down.pressed && !up.pressed) move.y =-1.0f;
-	// 	if (!down.pressed && up.pressed) move.y = 1.0f;
-
-	// 	//make it so that moving diagonally doesn't go faster:
-	// 	if (move != glm::vec2(0.0f)) move = glm::normalize(move) * PlayerSpeed * elapsed;
-
-	// 	glm::mat4x3 frame = camera->transform->make_parent_from_local();
-	// 	glm::vec3 frame_right = frame[0];
-	// 	//glm::vec3 up = frame[1];
-	// 	glm::vec3 frame_forward = -frame[2];
-
-	// 	camera->transform->position += move.x * frame_right + move.y * frame_forward;
-	// }
-
-	// { //update listener to camera position:
-	// 	glm::mat4x3 frame = camera->transform->make_parent_from_local();
-	// 	glm::vec3 frame_right = frame[0];
-	// 	glm::vec3 frame_at = frame[3];
-	// 	Sound::listener.set_position_right(frame_at, frame_right, 1.0f / 60.0f);
-	// }
-
-	//reset button press counters:
-	left.downs = 0;
-	right.downs = 0;
-	up.downs = 0;
-	down.downs = 0;
-}
-
-static void draw_centered_text(DrawLines &lines, std::string const &txt, glm::vec2 center, float H, float drop_shadow_offset, glm::u8vec4 const &color = glm::u8vec4(0xff))
+void PlayMode::update(float elapsed)
 {
-	float w = lines.get_text_width(txt, glm::vec3(H, 0, 0));
-	glm::vec3 bottom_left(center.x - 0.5f * w, center.y - 0.5f * H, 0.0f);
-	lines.draw_text(txt, bottom_left + glm::vec3(drop_shadow_offset, drop_shadow_offset, 0.0f),
-					glm::vec3(H, 0, 0), glm::vec3(0, H, 0), glm::u8vec4(0, 0, 0, 0));
-	lines.draw_text(txt, bottom_left,
-					glm::vec3(H, 0, 0), glm::vec3(0, H, 0), color);
+	// // reset button press counters:
+	// left.downs = 0;
+	// right.downs = 0;
+	// up.downs = 0;
+	// down.downs = 0;
 }
 
-void PlayMode::draw(glm::uvec2 const &drawable_size) {
-    // Setup for DrawLines (UI rendering):
-    glDisable(GL_DEPTH_TEST);
-    float aspect = float(drawable_size.x) / float(drawable_size.y);
-    float drop_shadow_offset = 2.0f / drawable_size.y;
-    DrawLines lines(glm::mat4(
-        1.0f / aspect, 0.0f, 0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f, 0.0f,
-        0.0f, 0.0f, 1.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 1.0f
-    ));
+void PlayMode::draw(glm::uvec2 const &drawable_size)
+{
+	// Setup for DrawLines (UI rendering):
+	glDisable(GL_DEPTH_TEST);
+	float aspect = float(drawable_size.x) / float(drawable_size.y);
+	// float drop_shadow_offset = 2.0f / drawable_size.y;
+	DrawLines lines(glm::mat4(
+		1.0f / aspect, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f));
 
-    // --- Render current scene ---
-    const SceneData& scene = scenes[currentSceneIndex]; // currentSceneIndex can be tracked to switch scenes
-    draw_centered_text(lines, scene.title, glm::vec2(0.0f, 0.8f), 0.1f, drop_shadow_offset); // Scene Title
-    draw_centered_text(lines, scene.description, glm::vec2(0.0f, 0.5f), 0.08f, drop_shadow_offset); // Scene Description
+	// Render current page
+	// const Page &page = pages[current_page.id];
+	float y_offset = 0.8f;
 
-    // Render options
-    float y_offset = 0.3f; // Starting point for options
-    for (const std::string& option : scene.options) {
-        draw_centered_text(lines, option, glm::vec2(0.0f, y_offset), 0.08f, drop_shadow_offset);
-        y_offset -= 0.1f; // Adjust for next option
-    }
+	// Render page title
+	lines.draw_text(current_page.title, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.1f, 0, 0));
+	y_offset -= 0.1f;
 
-    // Render text lines (optional)
-    for (const std::string& text : scene.textLines) {
-        draw_centered_text(lines, text, glm::vec2(0.0f, y_offset), 0.08f, drop_shadow_offset);
-        y_offset -= 0.1f; // Adjust for next line of text
-    }
+	// Render page description
+	lines.draw_text(current_page.description, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
+	y_offset -= 0.15f;
 
-    GL_ERRORS();
+	// Render options
+	for (const std::string &option : current_page.options)
+	{
+		lines.draw_text(option, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
+		y_offset -= 0.1f; // Adjust for next option
+	}
+
+	// Render text lines (optional)
+	for (const std::string &text : current_page.textLines)
+	{
+		lines.draw_text(text, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
+		y_offset -= 0.1f; // Adjust for next line of text
+	}
+
+	GL_ERRORS();
 }
 
 // glm::vec3 PlayMode::get_leg_tip_position() {

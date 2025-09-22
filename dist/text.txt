@@ -1,6 +1,7 @@
 State: Game Start
 
-Scene: Classroom
+Page: Classroom
+ID: 0
 Description: You a middle school kid ranked as the 12th by grade in a 12-person class. There’s an upcoming important exam, and only the top half (rank 1-6) students in the exam can go to a high school. 
 Option: Student 1
 Option: Student 2
@@ -11,36 +12,41 @@ Text: --
 Option: Grader
 Option: Proctor
 
-Scene: Student 1
+Page: Student 1
 Description: A good student
 Option: "Can we switch seat?" (-$50)
 Option: "Can I copy you during exam?" (-$100)
 Option: Back
 
-Scene: Student 2
+Page: Student 2
+ID: 2
 Description: A good student 2
 Option: "Can we switch seat?" (-$50)
 Option: "Can I copy you during exam?" (-$100)
 Option: Back
 
-Scene: Student 3
+Page: Student 3
+ID: 3
 Description: A good student 3
 Option: "Can we switch seat?" (-$50)
 Option: "Can I copy you during exam?" (-$100)
 Option: Back
 
-Scene: Student 4
+Page: Student 4
+ID: 4
 Description: A good student 4
 Option: "Can we switch seat?" (-$50)
 Option: "Can I copy you during exam?" (-$100)
 Option: Back
 
-Scene: Grader
+Page: Grader
+ID: 12
 Description: She grades your exam.
 Option: "Hey ma'am, can you do me a favor..." (-$400)
 Option: Back
 
-Scene: Proctor
+Page: Proctor
+ID: 13
 Description: He'll be looking at everyone during the exam
 Option: "Hey sir, can you do me a favor..." (-$300)
 Option: Back
