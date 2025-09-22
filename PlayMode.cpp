@@ -35,6 +35,7 @@ std::vector<Page> loadPages(const std::string &filename)
 	while (std::getline(file, line))
 	{
 		// Skip empty lines
+		printf("line: %s\n", line.c_str());
 		if (line.empty())
 		{
 			continue;
@@ -45,10 +46,14 @@ std::vector<Page> loadPages(const std::string &filename)
 		{
 			if (!current_page.title.empty())
 			{
+				// printf("last page title:%s, id:%d, description:%s, options size:%zu\n",
+				// current_page.title.c_str(), current_page.id, current_page.description.c_str(),
+				// current_page.options.size());
+
 				pages.push_back(current_page); // Push the previous page
 			}
 			current_page = Page();
-			current_page.title = line.substr(7); // Extract page name
+			current_page.title = line.substr(6); // Extract page name
 		}
 		else if (line.find("ID:") == 0)
 		{
@@ -57,17 +62,18 @@ std::vector<Page> loadPages(const std::string &filename)
 		// If line starts with "Description:", it's the description for the current page
 		else if (line.find("Description:") == 0)
 		{
-			current_page.description = line.substr(12); // Extract description
+			current_page.description = line.substr(13);
 		}
-		// If line starts with "Option:", it's an option for the current page
-		else if (line.find("Option:") == 0)
+		else if (line.find("Option") == 0)
 		{
-			current_page.options.push_back(line.substr(8)); // Extract option
+			std::string option_key = line.substr(7, 1); // Assuming single character keys like "1", "2", "B"
+			std::string option_text = line.substr(11); // Extract option text after "Option(X): "
+			current_page.options.push_back({option_key, option_text});
+			current_page.texts.push_back(line.substr(11)); // An option is also a text to render
 		}
-		// If line starts with "Text:", it's just a line of text
-		else if (line.find("Text: --") == 0)
+		else if (line.find("Text:") == 0)
 		{
-			current_page.textLines.push_back(line.substr(8)); // Extract text line
+			current_page.texts.push_back(line.substr(6));
 		}
 	}
 
@@ -187,30 +193,29 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 		0.0f, 0.0f, 1.0f, 0.0f,
 		0.0f, 0.0f, 0.0f, 1.0f));
 
-	// Render current page
-	// const Page &page = pages[current_page.id];
-	float y_offset = 0.8f;
+	
 
-	// Render page title
-	lines.draw_text(current_page.title, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.1f, 0, 0));
-	y_offset -= 0.1f;
+	Page current_page = pages[current_page_id];
+	// printf("current_page title:%s, id:%d, description:%s, options size:%zu\n",
+	// 	   current_page.title.c_str(), current_page.id, current_page.description.c_str(),
+	// 	   current_page.options.size());
 
-	// Render page description
-	lines.draw_text(current_page.description, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
-	y_offset -= 0.15f;
+	constexpr float H = 0.09f;
+	constexpr float H_title = H * 1.6f;;
+	constexpr float H_description = H * 0.5f;
+	constexpr float line_spacing = H * 1.5f;
+	constexpr float margin_left = 0.5 * H;
+	constexpr float margin_top = 3.0f * H;
 
-	// Render options
-	for (const std::string &option : current_page.options)
+	// printf("current_page title:%s\n", current_page.title.c_str());
+	lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
+	lines.draw_text(current_page.description, glm::vec3(-aspect + margin_left, +1.0f - margin_top - line_spacing * 1.0f, 0.0), glm::vec3(H_description, 0.0f, 0.0f), glm::vec3(0.0f, H_description, 0.0f));
+
+	constexpr float option_margin_top = margin_top + H * 2.0f;
+	for (int i = 0; i < current_page.texts.size(); ++i)
 	{
-		lines.draw_text(option, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
-		y_offset -= 0.1f; // Adjust for next option
-	}
-
-	// Render text lines (optional)
-	for (const std::string &text : current_page.textLines)
-	{
-		lines.draw_text(text, glm::vec3(0.0f, y_offset, 0.0f), glm::vec3(0.08f, 0, 0));
-		y_offset -= 0.1f; // Adjust for next line of text
+		const std::string &option = current_page.texts[i];
+		lines.draw_text(option, glm::vec3(-aspect + margin_left, +1.0f - option_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	}
 
 	GL_ERRORS();

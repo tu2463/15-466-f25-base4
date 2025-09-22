@@ -41,7 +41,7 @@ struct PlayMode : Mode {
 	bool game_success = false;
 	bool game_failure = false;
 	std::vector<Page> pages;
-	Page current_page = Page(); // current page
+	int current_page_id = 0;
 
 	//input tracking:
 	struct Button {
