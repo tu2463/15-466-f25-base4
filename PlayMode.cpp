@@ -5,6 +5,7 @@
 #include "DrawLines.hpp"
 #include "Mesh.hpp"
 #include "Load.hpp"
+#include "UI.hpp"
 #include "gl_errors.hpp"
 #include "data_path.hpp"
 
@@ -12,29 +13,29 @@
 
 #include <random>
 
-GLuint hexapod_meshes_for_lit_color_texture_program = 0;
-Load< MeshBuffer > hexapod_meshes(LoadTagDefault, []() -> MeshBuffer const * {
-	MeshBuffer const *ret = new MeshBuffer(data_path("hexapod.pnct"));
-	hexapod_meshes_for_lit_color_texture_program = ret->make_vao_for_program(lit_color_texture_program->program);
-	return ret;
-});
+// GLuint hexapod_meshes_for_lit_color_texture_program = 0;
+// Load< MeshBuffer > hexapod_meshes(LoadTagDefault, []() -> MeshBuffer const * {
+// 	MeshBuffer const *ret = new MeshBuffer(data_path("hexapod.pnct"));
+// 	hexapod_meshes_for_lit_color_texture_program = ret->make_vao_for_program(lit_color_texture_program->program);
+// 	return ret;
+// });
 
-Load< Scene > hexapod_scene(LoadTagDefault, []() -> Scene const * {
-	return new Scene(data_path("hexapod.scene"), [&](Scene &scene, Scene::Transform *transform, std::string const &mesh_name){
-		Mesh const &mesh = hexapod_meshes->lookup(mesh_name);
+// Load< Scene > hexapod_scene(LoadTagDefault, []() -> Scene const * {
+// 	return new Scene(data_path("hexapod.scene"), [&](Scene &scene, Scene::Transform *transform, std::string const &mesh_name){
+// 		Mesh const &mesh = hexapod_meshes->lookup(mesh_name);
 
-		scene.drawables.emplace_back(transform);
-		Scene::Drawable &drawable = scene.drawables.back();
+// 		scene.drawables.emplace_back(transform);
+// 		Scene::Drawable &drawable = scene.drawables.back();
 
-		drawable.pipeline = lit_color_texture_program_pipeline;
+// 		drawable.pipeline = lit_color_texture_program_pipeline;
 
-		drawable.pipeline.vao = hexapod_meshes_for_lit_color_texture_program;
-		drawable.pipeline.type = mesh.type;
-		drawable.pipeline.start = mesh.start;
-		drawable.pipeline.count = mesh.count;
+// 		drawable.pipeline.vao = hexapod_meshes_for_lit_color_texture_program;
+// 		drawable.pipeline.type = mesh.type;
+// 		drawable.pipeline.start = mesh.start;
+// 		drawable.pipeline.count = mesh.count;
 
-	});
-});
+// 	});
+// });
 
 Load< Sound::Sample > dusty_floor_sample(LoadTagDefault, []() -> Sound::Sample const * {
 	return new Sound::Sample(data_path("dusty-floor.opus"));
@@ -45,29 +46,78 @@ Load< Sound::Sample > honk_sample(LoadTagDefault, []() -> Sound::Sample const * 
 	return new Sound::Sample(data_path("honk.wav"));
 });
 
+std::vector<SceneData> loadScenes(const std::string &filename) {
+    std::vector<SceneData> scenes;
+    std::ifstream file(filename);
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Failed to open text file.");
+    }
+
+    std::string line;
+    std::string currentTitle;
+    std::string currentDescription;
+    SceneData currentScene;
+
+    while (std::getline(file, line)) {
+        // Skip empty lines
+        if (line.empty()) {
+            continue;
+        }
+
+        // If line starts with "Scene:", it's a new scene
+        if (line.find("Scene:") == 0) {
+            if (!currentScene.title.empty()) {
+                scenes.push_back(currentScene); // Push the previous scene
+            }
+            currentScene = SceneData();
+            currentScene.title = line.substr(7); // Extract scene name
+        }
+        // If line starts with "Description:", it's the description for the current scene
+        else if (line.find("Description:") == 0) {
+            currentScene.description = line.substr(12); // Extract description
+        }
+        // If line starts with "Option:", it's an option for the current scene
+        else if (line.find("Option:") == 0) {
+            currentScene.options.push_back(line.substr(8)); // Extract option
+        }
+        // If line starts with "Text:", it's just a line of text
+        else if (line.find("Text: --") == 0) {
+            currentScene.textLines.push_back(line.substr(8)); // Extract text line
+        }
+    }
+
+    // Add the last scene
+    if (!currentScene.title.empty()) {
+        scenes.push_back(currentScene);
+    }
+
+    return scenes;
+}
 
 PlayMode::PlayMode() : scene(*hexapod_scene) {
-	//get pointers to leg for convenience:
-	for (auto &transform : scene.transforms) {
-		if (transform.name == "Hip.FL") hip = &transform;
-		else if (transform.name == "UpperLeg.FL") upper_leg = &transform;
-		else if (transform.name == "LowerLeg.FL") lower_leg = &transform;
-	}
-	if (hip == nullptr) throw std::runtime_error("Hip not found.");
-	if (upper_leg == nullptr) throw std::runtime_error("Upper leg not found.");
-	if (lower_leg == nullptr) throw std::runtime_error("Lower leg not found.");
+	std::vector<SceneData> scenes = loadScenes(data_path("text.txt"));
+	// //get pointers to leg for convenience:
+	// for (auto &transform : scene.transforms) {
+	// 	if (transform.name == "Hip.FL") hip = &transform;
+	// 	else if (transform.name == "UpperLeg.FL") upper_leg = &transform;
+	// 	else if (transform.name == "LowerLeg.FL") lower_leg = &transform;
+	// }
+	// if (hip == nullptr) throw std::runtime_error("Hip not found.");
+	// if (upper_leg == nullptr) throw std::runtime_error("Upper leg not found.");
+	// if (lower_leg == nullptr) throw std::runtime_error("Lower leg not found.");
 
-	hip_base_rotation = hip->rotation;
-	upper_leg_base_rotation = upper_leg->rotation;
-	lower_leg_base_rotation = lower_leg->rotation;
+	// hip_base_rotation = hip->rotation;
+	// upper_leg_base_rotation = upper_leg->rotation;
+	// lower_leg_base_rotation = lower_leg->rotation;
 
-	//get pointer to camera for convenience:
-	if (scene.cameras.size() != 1) throw std::runtime_error("Expecting scene to have exactly one camera, but it has " + std::to_string(scene.cameras.size()));
-	camera = &scene.cameras.front();
+	// //get pointer to camera for convenience:
+	// if (scene.cameras.size() != 1) throw std::runtime_error("Expecting scene to have exactly one camera, but it has " + std::to_string(scene.cameras.size()));
+	// camera = &scene.cameras.front();
 
-	//start music loop playing:
-	// (note: position will be over-ridden in update())
-	leg_tip_loop = Sound::loop_3D(*dusty_floor_sample, 1.0f, get_leg_tip_position(), 10.0f);
+	// //start music loop playing:
+	// // (note: position will be over-ridden in update())
+	// leg_tip_loop = Sound::loop_3D(*dusty_floor_sample, 1.0f, get_leg_tip_position(), 10.0f);
 }
 
 PlayMode::~PlayMode() {
@@ -194,47 +244,73 @@ void PlayMode::update(float elapsed) {
 	down.downs = 0;
 }
 
-void PlayMode::draw(glm::uvec2 const &drawable_size) {
-	//update camera aspect ratio for drawable:
+static void draw_centered_text(DrawLines &lines, std::string const &txt, glm::vec2 center, float H, float drop_shadow_offset, glm::u8vec4 const &color = glm::u8vec4(0xff))
+{
+	float w = lines.get_text_width(txt, glm::vec3(H, 0, 0));
+	glm::vec3 bottom_left(center.x - 0.5f * w, center.y - 0.5f * H, 0.0f);
+	lines.draw_text(txt, bottom_left + glm::vec3(drop_shadow_offset, drop_shadow_offset, 0.0f),
+					glm::vec3(H, 0, 0), glm::vec3(0, H, 0), glm::u8vec4(0, 0, 0, 0));
+	lines.draw_text(txt, bottom_left,
+					glm::vec3(H, 0, 0), glm::vec3(0, H, 0), color);
+}
+
+void PlayMode::draw(glm::uvec2 const &drawable_size)
+{
+	// update camera aspect ratio for drawable:
 	camera->aspect = float(drawable_size.x) / float(drawable_size.y);
 
-	//set up light type and position for lit_color_texture_program:
-	// TODO: consider using the Light(s) in the scene to do this
+	// set up light type and position for lit_color_texture_program:
+	//  TODO: consider using the Light(s) in the scene to do this
 	glUseProgram(lit_color_texture_program->program);
 	glUniform1i(lit_color_texture_program->LIGHT_TYPE_int, 1);
-	glUniform3fv(lit_color_texture_program->LIGHT_DIRECTION_vec3, 1, glm::value_ptr(glm::vec3(0.0f, 0.0f,-1.0f)));
+	glUniform3fv(lit_color_texture_program->LIGHT_DIRECTION_vec3, 1, glm::value_ptr(glm::vec3(0.0f, 0.0f, -1.0f)));
 	glUniform3fv(lit_color_texture_program->LIGHT_ENERGY_vec3, 1, glm::value_ptr(glm::vec3(1.0f, 1.0f, 0.95f)));
 	glUseProgram(0);
 
 	glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
-	glClearDepth(1.0f); //1.0 is actually the default value to clear the depth buffer to, but FYI you can change it.
+	glClearDepth(1.0f); // 1.0 is actually the default value to clear the depth buffer to, but FYI you can change it.
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	glEnable(GL_DEPTH_TEST);
-	glDepthFunc(GL_LESS); //this is the default depth comparison function, but FYI you can change it.
+	glDepthFunc(GL_LESS); // this is the default depth comparison function, but FYI you can change it.
 
 	scene.draw(*camera);
 
-	{ //use DrawLines to overlay some text:
+	{ // use DrawLines to overlay some text:
 		glDisable(GL_DEPTH_TEST);
 		float aspect = float(drawable_size.x) / float(drawable_size.y);
+		float drop_shadow_offset = 2.0f / drawable_size.y;
 		DrawLines lines(glm::mat4(
 			1.0f / aspect, 0.0f, 0.0f, 0.0f,
 			0.0f, 1.0f, 0.0f, 0.0f,
 			0.0f, 0.0f, 1.0f, 0.0f,
-			0.0f, 0.0f, 0.0f, 1.0f
-		));
+			0.0f, 0.0f, 0.0f, 1.0f));
 
-		constexpr float H = 0.09f;
-		lines.draw_text("Mouse motion rotates camera; WASD moves; escape ungrabs mouse",
-			glm::vec3(-aspect + 0.1f * H, -1.0 + 0.1f * H, 0.0),
-			glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f),
-			glm::u8vec4(0x00, 0x00, 0x00, 0x00));
-		float ofs = 2.0f / drawable_size.y;
-		lines.draw_text("Mouse motion rotates camera; WASD moves; escape ungrabs mouse",
-			glm::vec3(-aspect + 0.1f * H + ofs, -1.0 + + 0.1f * H + ofs, 0.0),
-			glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f),
-			glm::u8vec4(0xff, 0xff, 0xff, 0x00));
+		// --- HUD ---
+		constexpr float H_hud = 0.08f;
+		draw_centered_text(lines, "Money left: $" + std::to_string(money), glm::vec2(-0.70f * aspect, 0.85f), H_hud, drop_shadow_offset);
+		draw_centered_text(lines, "Expected Rank: " + std::to_string(expected_rank), glm::vec2(-0.46f * aspect, 0.85f), H_hud, drop_shadow_offset);
+
+		glm::vec2 teacher_size = glm::vec2(0.42f * aspect, 0.16f);
+		// --- Grader ---
+		{
+			glm::vec2 center = glm::vec2(-0.30 * aspect, -0.65f);
+			draw_box(lines, center - 0.5f * teacher_size, center + 0.5f * teacher_size);
+			draw_centered_text(lines, "Grader", center, H_btn, drop_shadow_offset);
+		}
+
+		// --- Proctor ---
+		{
+			glm::vec2 center = glm::vec2(0.30 * aspect, -0.65f);
+			draw_box(lines, center - 0.5f * teacher_size, center + 0.5f * teacher_size);
+			draw_centered_text(lines, "Grader", center, H_btn, drop_shadow_offset);
+		}
+
+		// --- Ready ---
+		{
+			glm::vec2 center = glm::vec2(0.0f * aspect, -0.85f);
+			draw_centered_text(lines, "I'm ready for the exam", center, H_btn, drop_shadow_offset);
+		}
 	}
 	GL_ERRORS();
 }

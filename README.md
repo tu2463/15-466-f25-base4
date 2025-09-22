@@ -1,6 +1,6 @@
-# (TODO: your game's title)
+# "The Power of Money"
 
-Author: (TODO: your name)
+Author: Cheyu Tu
 
 Design: (TODO: In two sentences or fewer, describe what is new and interesting about your game.)
 
@@ -20,3 +20,4 @@ Sources: (TODO: list a source URL for any assets you did not create yourself. Ma
 
 This game was built with [NEST](NEST.md).
 
+Run `node Maekfile.js && dist/game` in terminal to start the game.

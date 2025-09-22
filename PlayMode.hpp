@@ -8,6 +8,19 @@
 #include <vector>
 #include <deque>
 
+struct Person {
+	int bribe_cost;
+	bool bribed;
+	void bribe();
+};
+
+struct Student : Person
+{
+	int rank;
+	int switch_cost;
+	std::vector<int> seat; // desk_id, left_or_right
+};
+
 struct PlayMode : Mode {
 	PlayMode();
 	virtual ~PlayMode();
@@ -18,6 +31,14 @@ struct PlayMode : Mode {
 	virtual void draw(glm::uvec2 const &drawable_size) override;
 
 	//----- game state -----
+	std::vector<Student> students;
+	Person grader;
+	Person proctor;
+	int money = 1000;
+	int expected_rank = 0;
+	bool exam_started = false;
+	bool game_success = false;
+	bool game_failure = false;
 
 	//input tracking:
 	struct Button {
