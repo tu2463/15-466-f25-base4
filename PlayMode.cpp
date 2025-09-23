@@ -627,11 +627,6 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	constexpr float margin_left = H;
 	constexpr float margin_top = 3.0f * H;
 
-	int money_amount = 0;
-	// int rank_amount = 12;
-	auto it_m = objects.find("money");
-	if (it_m != objects.end())
-		money_amount = it_m->second;
 	// auto it_r = objects.find("rank");
 	// if (it_r != objects.end())
 	// 	rank_amount = it_r->second;
@@ -660,16 +655,8 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0);
 
-	// if (current_page_id < 15) {
-	// 	// before exam
-	// 	draw_shaped_text(, ...);
-	// } else {
-	// 	// after grading starts
-	// 	draw_shaped_text(, ...);
-	// }
-
 	std::string rank_text = current_page_id < 15 ? "Expected rank: " + std::to_string(objects["expected_rank"]) : "Final rank: " + std::to_string(objects["rank"]);
-	draw_shaped_text("Money: " + std::to_string(money_amount) + "   " + rank_text,
+	draw_shaped_text("Money: " + std::to_string(objects["money"]) + "   " + rank_text,
 					 anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 0, 255),
 					 world_to_clip, *ft, *hb);
 

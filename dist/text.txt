@@ -104,13 +104,13 @@ Option[b,{to(0)}]: Back (press b)
 Page: Grader
 ID: 12
 Description: She grades your exam.
-Option[1,{get(money,-550);get(graderHelp,1);get(expected_rank,-3)}]: "Hey ma'am, can you do me a favor..." (-$550, expected rank+3) (press 1)
+Option[1,{get(money,-550);get(graderHelp,1);get(expected_rank,-3)}]: Slip an envelope across the desk... (-$550, expected rank+3) (press 1)
 Option[b,{to(0)}]: Back (press b) 
 
 Page: Proctor
 ID: 13
 Description: He'll be looking at everyone during the exam.
-Option[1,{get(money,-300);get(canCopy,1)}]: "Hey sir, can you do me a favor..." (-$300, then he will ignore you during the exam) (press 1)
+Option[1,{get(money,-300);get(canCopy,1)}]: "We both know you’ve got bigger things to worry about than my desk..." (-$300, then he will ignore you during the exam) (press 1)
 Option[b,{to(0)}]: Back (press b)
 
 Page: You gave up!
