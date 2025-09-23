@@ -120,7 +120,7 @@ Description: You are running out of money. Money’s gone. Dreams are gone.
 Page: Exam Start
 ID: 15
 Description: You are taking the exam now...
-If[larger(expected_rank,6)]:{to(20)}
+If[larger(expected_rank,6)]:{to(23)}
 If[smaller(canCopy,1)]:{to(19)}
 If[larger(deskmate,10);smaller(deskmate,12);larger(copy11,0)]:{get(rank,-1);to(21)}
 If[larger(deskmate,9);smaller(deskmate,11);larger(copy10,0)]:{get(rank,-1);to(21)}
@@ -168,3 +168,7 @@ If[larger(rank,6)]:{to(20)}
 If[smaller(rank,4)]:{to(16)}
 If[smaller(rank,5)]:{to(17)}
 If[smaller(rank,7)]:{to(18)}
+
+Page: You didn't score high enough...
+ID: 23
+Description: You tried, but it wasn’t enough.

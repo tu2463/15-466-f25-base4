@@ -656,6 +656,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0);
 
 	std::string rank_text = current_page_id < 15 ? "Expected rank: " + std::to_string(objects["expected_rank"]) : "Final rank: " + std::to_string(objects["rank"]);
+	rank_text = current_page_id == 23 ? "Final rank: " + std::to_string(objects["expected_rank"]) : rank_text;
 	draw_shaped_text("Money: " + std::to_string(objects["money"]) + "   " + rank_text,
 					 anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 0, 255),
 					 world_to_clip, *ft, *hb);
