@@ -581,6 +581,7 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 				// start executing this option's command sequence
 				for (auto &cmd : opt.commands)
 					execute_command(cmd);
+				// execute_command_sequence({});
 			}
 		}
 	}
