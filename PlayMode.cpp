@@ -24,7 +24,7 @@
 // FontFT font(data_path("SUSEMono-VariableFont_wght.ttf"), 30); // font and size
 // TextHB textHB;
 
-std::vector<Page> loadPages(const std::string &filename)
+std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string,int> &objects_out)
 {
 	std::vector<Page> pages;
 	std::ifstream file(filename);
@@ -43,6 +43,16 @@ std::vector<Page> loadPages(const std::string &filename)
 		printf("line: %s\n", line.c_str());
 		if (line.empty())
 		{
+			continue;
+		}
+
+		// Object declaration lines: "Object: name"
+		if (line.find("Object:") == 0) {
+			std::string obj = line.substr(7);
+			// trim whitespace
+			while (!obj.empty() && isspace((unsigned char)obj.front())) obj.erase(obj.begin());
+			while (!obj.empty() && isspace((unsigned char)obj.back())) obj.pop_back();
+			if (!obj.empty()) objects_out[obj] = 0; // declare with default 0
 			continue;
 		}
 
@@ -71,10 +81,97 @@ std::vector<Page> loadPages(const std::string &filename)
 		}
 		else if (line.find("Option") == 0)
 		{
-			std::string option_key = line.substr(7, 1); // Assuming single character keys like "1", "2", "B"
-			std::string option_text = line.substr(11); // Extract option text after "Option(X): "
-			current_page.options.push_back({option_key, option_text});
-			current_page.texts.push_back(line.substr(11)); // An option is also a text to render
+			// parse Option[K,{cmd1;cmd2}]: Label
+			// find '[' and ']'
+			size_t p1 = line.find('[');
+			size_t p2 = line.find(']');
+			std::string key;
+			std::string cmd_block;
+			if (p1 != std::string::npos && p2 != std::string::npos && p2 > p1)
+			{
+				// extract between parentheses
+				std::string inside = line.substr(p1 + 1, p2 - p1 - 1);
+				// inside may be like "1,{to(1)}" or "G,{to(12)}"
+				size_t comma = inside.find(',');
+				if (comma != std::string::npos)
+				{
+					key = inside.substr(0, comma);
+					// trim
+					while (!key.empty() && isspace((unsigned char)key.front())) key.erase(key.begin());
+					while (!key.empty() && isspace((unsigned char)key.back())) key.pop_back();
+					cmd_block = inside.substr(comma + 1);
+				}
+				else
+				{
+					key = inside;
+				}
+			}
+			// label text after "): " or after "):"
+			std::string label;
+			size_t colon = line.find(":", p2);
+			if (colon != std::string::npos)
+			{
+				label = line.substr(colon + 1);
+				while (!label.empty() && isspace((unsigned char)label.front())) label.erase(label.begin());
+			}
+
+			PageOption opt;
+			opt.key = key;
+			opt.text = label;
+
+			// parse cmd_block of form {cmd1;cmd2}
+			if (!cmd_block.empty()) {
+				// strip braces if present
+				if (cmd_block.front() == '{') cmd_block.erase(cmd_block.begin());
+				if (!cmd_block.empty() && cmd_block.back() == '}') cmd_block.pop_back();
+
+				// split by ';'
+				size_t start = 0;
+				while (start < cmd_block.size()) {
+					size_t semi = cmd_block.find(';', start);
+					std::string cmd = cmd_block.substr(start, semi == std::string::npos ? std::string::npos : semi - start);
+					// trim
+					while (!cmd.empty() && isspace((unsigned char)cmd.front())) cmd.erase(cmd.begin());
+					while (!cmd.empty() && isspace((unsigned char)cmd.back())) cmd.pop_back();
+					if (!cmd.empty()) {
+						PageCommand pc;
+						printf("  cmd: %s, cmd_block: %s\n", cmd.c_str(), cmd_block.c_str());
+						if (cmd.find("to(") == 0) {
+							pc.type = PageCommand::TO;
+							size_t b = cmd.find('(');
+							size_t e = cmd.find(')');
+							if (b!=std::string::npos && e!=std::string::npos && e>b) {
+								pc.to_id = std::stoi(cmd.substr(b+1, e-b-1));
+							}
+						} else if (cmd.find("get(") == 0) {
+							pc.type = PageCommand::GET;
+							size_t b = cmd.find('(');
+							size_t e = cmd.find(')');
+							if (b!=std::string::npos && e!=std::string::npos && e>b) {
+								std::string inside = cmd.substr(b+1, e-b-1);
+								size_t comma2 = inside.find(',');
+								if (comma2!=std::string::npos) {
+									std::string name = inside.substr(0, comma2);
+									std::string amount = inside.substr(comma2+1);
+									// trim
+									while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
+									while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
+									while (!amount.empty() && isspace((unsigned char)amount.front())) amount.erase(amount.begin());
+									while (!amount.empty() && isspace((unsigned char)amount.back())) amount.pop_back();
+									pc.obj_name = name;
+									pc.amount = std::stoi(amount);
+								}
+							}
+						}
+						opt.commands.push_back(pc);
+					}
+					if (semi==std::string::npos) break;
+					start = semi + 1;
+				}
+			}
+
+			current_page.options.push_back(opt);
+			current_page.texts.push_back(label); // An option is also a text to render
 		}
 		else if (line.find("Text:") == 0)
 		{
@@ -94,7 +191,7 @@ std::vector<Page> loadPages(const std::string &filename)
 PlayMode::PlayMode()
 {
 	// Load the pages from the text file
-	pages = loadPages(data_path("text.txt"));
+	pages = loadPages(data_path("text.txt"), objects);
 }
 
 PlayMode::~PlayMode()
@@ -103,94 +200,16 @@ PlayMode::~PlayMode()
 
 bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 {
-
 	if (evt.type == SDL_EVENT_KEY_DOWN)
 	{
-		if (evt.key.key == SDLK_ESCAPE)
+		Page &page = pages[current_page_id];
+		for (auto &opt : page.options)
 		{
-			SDL_SetWindowRelativeMouseMode(Mode::window, false);
-			return true;
-		}
-		else if (evt.key.key == SDLK_A)
-		{
-			left.downs += 1;
-			left.pressed = true;
-			return true;
-		}
-		else if (evt.key.key == SDLK_D)
-		{
-			right.downs += 1;
-			right.pressed = true;
-			return true;
-		}
-		else if (evt.key.key == SDLK_W)
-		{
-			up.downs += 1;
-			up.pressed = true;
-			return true;
-		}
-		else if (evt.key.key == SDLK_S)
-		{
-			down.downs += 1;
-			down.pressed = true;
-			return true;
-		}
-		else if (evt.key.key == SDLK_SPACE)
-		{
-			// if (honk_oneshot)
-			// 	honk_oneshot->stop();
-			// honk_oneshot = Sound::play_3D(*honk_sample, 0.3f, glm::vec3(4.6f, -7.8f, 6.9f)); // hardcoded position of front of car, from blender
-		}
-
-		if (inClassroom())
-		{
-			switch (evt.key.key)
+			printf("option key[0]: %c, evt.key.key: %c\n", opt.key.empty() ? '?' : opt.key[0], (char)evt.key.key);
+			if (!opt.key.empty() && opt.key[0] == (char)evt.key.key)
 			{
-			case SDLK_1:
-				current_page_id = 1;
-				return true;
-			case SDLK_2:
-				current_page_id = 2;
-				return true;
-			case SDLK_3:
-				current_page_id = 3;
-				return true;
-			case SDLK_4:
-				current_page_id = 4;
-				return true;
-			case SDLK_5:
-				current_page_id = 5;
-				return true;
-			case SDLK_6:
-				current_page_id = 6;
-				return true;
-			case SDLK_7:
-				current_page_id = 7;
-				return true;
-			case SDLK_8:
-				current_page_id = 8;
-				return true;
-			case SDLK_9:
-				current_page_id = 9;
-				return true;
-			// case SDLK_a:
-			case SDLK_A:
-				current_page_id = 10;
-				return true;
-			// case SDLK_b:
-			case SDLK_B:
-				current_page_id = 11;
-				return true;
-			// case SDLK_g:
-			case SDLK_G:
-				current_page_id = 12;
-				return true;
-			// case SDLK_p:
-			case SDLK_P:
-				current_page_id = 13;
-				return true;
-			default:
-				break;
+				for (auto &cmd : opt.commands)
+					execute_command(cmd);
 			}
 		}
 	}
@@ -258,4 +277,17 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 
 bool PlayMode::inClassroom() const {
     return current_page_id == 0;
+}
+
+void PlayMode::execute_command(const PageCommand &cmd) {
+	if (cmd.type == PageCommand::TO) {
+		// change page
+		current_page_id = cmd.to_id;
+		printf("to(%d)\n", current_page_id);
+	} else if (cmd.type == PageCommand::GET) {
+		// ensure object exists
+		if (objects.find(cmd.obj_name) == objects.end()) objects[cmd.obj_name] = 0;
+		objects[cmd.obj_name] += cmd.amount;
+		printf("get(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
+	}
 }

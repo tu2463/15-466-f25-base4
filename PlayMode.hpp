@@ -8,6 +8,8 @@
 
 #include <vector>
 #include <deque>
+#include <string>
+#include <unordered_map>
 
 struct Person {
 	int bribe_cost;
@@ -46,6 +48,12 @@ struct PlayMode : Mode {
 	bool game_failure = false;
 	std::vector<Page> pages;
 	int current_page_id = 0;
+
+	// declared game objects: map from object name to current integer amount
+	std::unordered_map<std::string,int> objects;
+
+	// execute a parsed page command
+	void execute_command(const PageCommand &cmd);
 
 	//input tracking:
 	struct Button {

@@ -9,50 +9,50 @@ get(rank,12)
 Page: Classroom
 ID: 0
 Description: You a middle school kid ranked as the 12th by grade in a 12-person class. There’s an upcoming important exam, and only the top half (rank 1-6) students in the exam can go to a high school. 
-Option(1,[to(1)]): Student 1 (press 1)
-Option(2,[to(2)]): Student 2 (press 2)
+Option[1,{to(1)}]: Student 1 (press 1)
+Option[2,{to(2)}]: Student 2 (press 2)
 Text: --
-Option(3,[to(3)]): Student 3 (press 3)
-Option(4,[to(4)]): Student 4 (press 4)
+Option[3,{to(3)}]: Student 3 (press 3)
+Option[4,{to(4)}]: Student 4 (press 4)
 Text: --
-Option(G,[to(12)]): Grader (press G)
-Option(P,[to(13)]): Proctor (press P)
+Option[g,{to(12)}]: Grader (press g)
+Option[p,{to(13)}]: Proctor (press p)
 
 Page: Student 1
 Description: A good student, probably wont' let you copy her unless you give her really too much money, originally sitting with Student 4
-Option(1,[get(money,-50),get(deskmate1, 1)]): "Can we switch seat?" (-$50)
-Option(2,[get(money,-500),get(rank,-9),get(copy1,1)]): "Can I copy you during exam?" (expected rank+9, money-500)
-Option(B,to:0): Back
+Option[1,{get(money,-50);get(deskmate1, 1)}]: "Can we switch seat?" (-$50)
+Option[2,{get(money,-500);get(rank,-9);get(copy1,1)}]: "Can I copy you during exam?" (-$500, expected rank+9)
+Option[b,{to(0)}]: Back
 
 Page: Student 2
 ID: 2
 Description: A good student, originally sitting with Student 6
-Option(1): "Can we switch seat?" (-$50)
-Option(2): "Can I copy you during exam?" (expected rank+8, money-450)
-Option(B,to:0): Back
+Option[1]: "Can we switch seat?" (-$50) (press 1)
+Option[2]: "Can I copy you during exam?" (-$450, expected rank+80) (press 2)
+Option[b,{to(0)}]: Back
 
 Page: Student 3
 ID: 3
 Description: A good student 3, originally sitting with Student 9
-Option(1): "Can we switch seat?" (-$50)
-Option(2): "Can I copy you during exam?" (expected rank+4, money-200)
-Option(B,to:0): Back
+Option[1]: "Can we switch seat?" (-$50) (press 1)
+Option[2]: "Can I copy you during exam?" (-$200, expected rank+4) (press 2)
+Option[b,{to(0)}]: Back
 
 Page: Student 4
-ID: 1
+ID: 4
 Description: A good student 4, originally sitting with Student  
-Option(1): "Can we switch seat?" (-$50)
-Option(2): "Can I copy you during exam?" (-$100)
-Option(B,to:0): Back
+Option[1]: "Can we switch seat?" (-$50)
+Option[2]: "Can I copy you during exam?" (-$100)
+Option[b,{to(0)}]: Back
 
 Page: Grader
 ID: 12
 Description: She grades your exam.
-Option(1): "Hey ma'am, can you do me a favor..." (-$400)
-Option(B,to:0): Back
+Option[1]: "Hey ma'am, can you do me a favor..." (-$400)
+Option[b,{to(0)}]: Back
 
 Page: Proctor
 ID: 13
 Description: He'll be looking at everyone during the exam
-Option(1): "Hey sir, can you do me a favor..." (-$300)
-Option(B,to:0): Back
+Option[1]: "Hey sir, can you do me a favor..." (-$300)
+Option[b,{to(0)}]: Back
