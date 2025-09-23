@@ -41,8 +41,6 @@ struct PlayMode : Mode {
 	std::vector<Student> students;
 	Person grader;
 	Person proctor;
-	int money = 1000;
-	int expected_rank = 12;
 	bool exam_started = false;
 	bool game_success = false;
 	bool game_failure = false;

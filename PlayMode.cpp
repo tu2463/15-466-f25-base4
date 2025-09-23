@@ -24,7 +24,7 @@
 // FontFT font(data_path("SUSEMono-VariableFont_wght.ttf"), 30); // font and size
 // TextHB textHB;
 
-std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string,int> &objects_out)
+std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string,int> &objects_out, int &start_page)
 {
 	std::vector<Page> pages;
 	std::ifstream file(filename);
@@ -56,14 +56,46 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			continue;
 		}
 
+		// Top-level get(...) and to(...) commands executed at parse-time
+		if (line.find("get(") == 0) {
+			// parse get(name,amount)
+			size_t b = line.find('(');
+			size_t e = line.find(')');
+			if (b!=std::string::npos && e!=std::string::npos && e>b) {
+				std::string inside = line.substr(b+1, e-b-1);
+				size_t comma = inside.find(',');
+				if (comma!=std::string::npos) {
+					std::string name = inside.substr(0, comma);
+					std::string amount = inside.substr(comma+1);
+					// trim
+					while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
+					while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
+					while (!amount.empty() && isspace((unsigned char)amount.front())) amount.erase(amount.begin());
+					while (!amount.empty() && isspace((unsigned char)amount.back())) amount.pop_back();
+					if (objects_out.find(name) == objects_out.end()) objects_out[name] = 0;
+					objects_out[name] += std::stoi(amount);
+				}
+			}
+			continue;
+		}
+		if (line.find("to(") == 0) {
+			// parse to(id)
+			size_t b = line.find('(');
+			size_t e = line.find(')');
+			if (b!=std::string::npos && e!=std::string::npos && e>b) {
+				start_page = std::stoi(line.substr(b+1, e-b-1));
+			}
+			continue;
+		}
+
 		// If line starts with "Page:", it's a new page
 		if (line.find("Page:") == 0)
 		{
 			if (!current_page.title.empty())
 			{
-				// printf("last page title:%s, id:%d, description:%s, options size:%zu\n",
-				// current_page.title.c_str(), current_page.id, current_page.description.c_str(),
-				// current_page.options.size());
+				printf("last page title:%s, id:%d, description:%s, options size:%zu\n",
+				current_page.title.c_str(), current_page.id, current_page.description.c_str(),
+				current_page.options.size());
 
 				pages.push_back(current_page); // Push the previous page
 			}
@@ -72,7 +104,7 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 		}
 		else if (line.find("ID:") == 0)
 		{
-			current_page.id = std::stoi(line.substr(3));
+			current_page.id = std::stoi(line.substr(4));
 		}
 		// If line starts with "Description:", it's the description for the current page
 		else if (line.find("Description:") == 0)
@@ -190,8 +222,10 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 
 PlayMode::PlayMode()
 {
-	// Load the pages from the text file
-	pages = loadPages(data_path("text.txt"), objects);
+	// Load the pages from the text file; also initialize objects and starting page
+	int start_page = 0;
+	pages = loadPages(data_path("text.txt"), objects, start_page);
+	current_page_id = start_page;
 }
 
 PlayMode::~PlayMode()
@@ -243,24 +277,31 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 		0.0f, 0.0f, 1.0f, 0.0f,
 		0.0f, 0.0f, 0.0f, 1.0f));
 
-	
-
 	Page current_page = pages[current_page_id];
 	// printf("current_page title:%s, id:%d, description:%s, options size:%zu\n",
 	// 	   current_page.title.c_str(), current_page.id, current_page.description.c_str(),
 	// 	   current_page.options.size());
 
-	constexpr float H = 0.09f;
+	constexpr float H = 0.05f;
 	constexpr float H_title = H * 1.6f;;
-	constexpr float H_description = H * 0.5f;
+	constexpr float H_description = H * 0.8f;
+	constexpr float H_header = H;
 	constexpr float line_spacing = H * 1.5f;
-	constexpr float margin_left = 0.5 * H;
-	constexpr float margin_top = 3.0f * H;
+	constexpr float margin_left = H;
+	constexpr float margin_top = 4.0f * H;
 
-	lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
-	lines.draw_text(current_page.description, glm::vec3(-aspect + margin_left, +1.0f - margin_top - line_spacing * 1.0f, 0.0), glm::vec3(H_description, 0.0f, 0.0f), glm::vec3(0.0f, H_description, 0.0f));
+	int money_amount = 0;
+	int rank_amount = 12;
+	auto it_m = objects.find("money"); if (it_m != objects.end()) money_amount = it_m->second;
+	auto it_r = objects.find("rank"); if (it_r != objects.end()) rank_amount = it_r->second;
+	lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
+		glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
 
-	constexpr float text_margin_top = margin_top + H * 2.0f;
+	constexpr float title_margin_top = margin_top + H * 3.0f;
+	lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
+	lines.draw_text(current_page.description, glm::vec3(-aspect + margin_left, +1.0f - title_margin_top - line_spacing, 0.0), glm::vec3(H_description, 0.0f, 0.0f), glm::vec3(0.0f, H_description, 0.0f));
+
+	constexpr float text_margin_top = title_margin_top + H * 2.0f;
 	for (int i = 0; i < current_page.texts.size(); ++i)
 	{
 		const std::string &text = current_page.texts[i];
@@ -281,13 +322,34 @@ bool PlayMode::inClassroom() const {
 
 void PlayMode::execute_command(const PageCommand &cmd) {
 	if (cmd.type == PageCommand::TO) {
-		// change page
 		current_page_id = cmd.to_id;
-		printf("to(%d)\n", current_page_id);
+		printf("to(%d) -> index %d\n", cmd.to_id, current_page_id);
 	} else if (cmd.type == PageCommand::GET) {
+		// if object name starts with "deskmate", remove any existing deskmate the player has
+		if (cmd.obj_name.rfind("deskmate", 0) == 0) {
+			// find any existing deskmate key and clear it
+			std::string existing;
+			for (auto &p : objects) {
+				if (p.first.rfind("deskmate", 0) == 0 && p.second != 0) {
+					existing = p.first;
+					break;
+				}
+			}
+			if (!existing.empty()) {
+				// remove the old deskmate
+				objects[existing] = 0;
+				printf("replaced existing %s\n", existing.c_str());
+			}
+		}
+
 		// ensure object exists
 		if (objects.find(cmd.obj_name) == objects.end()) objects[cmd.obj_name] = 0;
 		objects[cmd.obj_name] += cmd.amount;
 		printf("get(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
+		printf("objects now:");
+		for (auto &p : objects) {
+			printf(" %s=%d", p.first.c_str(), p.second);
+		}
+		printf("\n");
 	}
 }
