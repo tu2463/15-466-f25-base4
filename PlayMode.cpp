@@ -14,9 +14,6 @@
 
 #include <random>
 
-// FontFT font(data_path("SUSEMono-VariableFont_wght.ttf"), 30); // font and size
-// TextHB textHB;
-
 std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string, int> &objects_out, int &start_page)
 {
 	std::vector<Page> pages;
@@ -30,7 +27,7 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 	std::string line;
 	Page current_page;
 
-	while (std::getline(file, line))
+	while (std::getline(file, line)) // Credit: use ChatGPT to quickly get and trim substrings from the text
 	{
 		// Skip empty lines
 		printf("line: %s\n", line.c_str());
@@ -39,7 +36,6 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			continue;
 		}
 
-		// Top-level get(...) and to(...) commands executed at parse-time
 		if (line.find("get(") == 0)
 		{
 			// parse get(name,amount)
@@ -69,7 +65,6 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			}
 			else if (line.find("set(") == 0)
 			{
-				// parse set(name,amount) -- assign directly
 				size_t b = line.find('(');
 				size_t e = line.find(')');
 				if (b != std::string::npos && e != std::string::npos && e > b)
@@ -98,7 +93,6 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 		}
 		if (line.find("to(") == 0)
 		{
-			// parse to(id)
 			size_t b = line.find('(');
 			size_t e = line.find(')');
 			if (b != std::string::npos && e != std::string::npos && e > b)
@@ -436,6 +430,7 @@ PlayMode::PlayMode()
 		execute_command(cmd);
 	}
 
+	// Credit: used ChatGPT to help me understand and set up text rendering
 	ft = std::make_unique<FontFT>(data_path("SUSEMono-VariableFont_wght.ttf"), 48); // pick a base px size
 	hb = std::make_unique<TextHB>(ft->get_ft_face());
 
@@ -487,6 +482,7 @@ void main(){
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+// Credit: used ChatGPT to help me understand the opengl functions and calculate the corret position to render text
 static void draw_shaped_text(
 	const std::string &s,
 	glm::vec3 const &anchor_in,
@@ -593,7 +589,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 {
 	// Clear frame so old UI (text) from previous pages doesn't persist.
 	// This ensures when the page changes, the old text is removed before drawing the new page.
-	// glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
+	// Credit: used ChatGPT to figure out how to clear the screen
 	glClearDepth(1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -673,24 +669,9 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 		anchor = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
 		draw_shaped_text(text, anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 255, 255),
 						 world_to_clip, *ft, *hb);
-
-		// lines.draw_text(text, glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	}
 
-	// for (auto const& t : current_page.texts) {
-	//     glm::vec3 a = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
-
-	//     draw_shaped_text(t, a, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
-	//                      world_to_clip, *ft, *hb);
-	//     lines_down += 1.5f; // line spacing in "H" units
-	// }
-
 	GL_ERRORS();
-}
-
-bool PlayMode::inClassroom() const
-{
-	return current_page_id == 0;
 }
 
 bool PlayMode::execute_command(const PageCommand &cmd)
@@ -699,12 +680,7 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 	{
 		current_page_id = cmd.to_id;
 		printf("to(%d) -> index %d\n", cmd.to_id, current_page_id);
-		// clear any queued commands (so IFs that triggered a to() stop other IFs)
-		// command_queue.clear();
-		// // when entering a page, run its running_commands (push to queue and execute)
-		// for (auto &onc : pages[current_page_id].running_commands)
-		// 	command_queue.push_back(onc);
-		// execute_command_sequence({});
+
 		for (auto &cmd : pages[current_page_id].running_commands)
 		{
 			printf("running on to(): running command type: %d\n", cmd.type);
@@ -714,27 +690,6 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 	}
 	else if (cmd.type == PageCommand::GET)
 	{
-		// if object name starts with "deskmate", remove any existing deskmate the player has
-		if (cmd.obj_name.rfind("deskmate", 0) == 0)
-		{
-			// find any existing deskmate key and clear it
-			std::string existing;
-			for (auto &p : objects)
-			{
-				if (p.first.rfind("deskmate", 0) == 0 && p.second != 0)
-				{
-					existing = p.first;
-					break;
-				}
-			}
-			if (!existing.empty())
-			{
-				// remove the old deskmate
-				objects[existing] = 0;
-				printf("replaced existing %s\n", existing.c_str());
-			}
-		}
-
 		// ensure object exists
 		if (objects.find(cmd.obj_name) == objects.end())
 			objects[cmd.obj_name] = 0;

@@ -17,10 +17,6 @@ struct PlayMode : Mode {
 	PlayMode();
 	virtual ~PlayMode();
 
-	// return true when the current scene is the classroom UI (used to enable
-	// keyboard shortcuts that switch between student/teacher pages)
-	bool inClassroom() const;
-
 	//functions called by main loop:
 	virtual bool handle_event(SDL_Event const &, glm::uvec2 const &window_size) override;
 	virtual void update(float elapsed) override;

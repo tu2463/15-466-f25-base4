@@ -21,7 +21,6 @@ Option[g,{to(12)}]: Grader (press g)
 Option[p,{to(13)}]: Proctor (press p)
 Text: --
 Option[s,{to(15)}]: Start exam! (press s)
-Option[r,{restart()}]: Restart game (press r)
 
 Page: Student 1
 Description: A really smart, excellent person in every aspects, probably wont' let you copy her unless you give her really a lot of money. Originally sitting with Student 4
@@ -114,7 +113,6 @@ Option[b,{to(0)}]: Back (press b)
 Page: You gave up!
 ID: 14
 Description: You are running out of money... Poor you!
-Option[r,{restart()}]: Restart game (press r)
 
 Page: Grading Exams
 ID: 15
@@ -139,12 +137,10 @@ If[smaller(rank,6)]:{to(18)}
 Page: You are caught!
 ID: 16
 Description: You scored too high, which makes you suspicious. The principal notices your unusual grade and discovered that you copied it from someone else.
-Option[r,{restart()}]: Restart game (press r)
 
 Page: You are reported by someone!
 ID: 17
 Description: Student 4 can't stand you scoring higher than him. He really wants to be at least the 4th person on the ranking! He gets extremely anxious and reports your behavior. You get caught.
-Option[r,{restart()}]: Restart game (press r)
 
 Page: You succeeds!
 ID: 18
@@ -153,9 +149,7 @@ Description: Congrats! You safely make your way into the top 6 students in the c
 Page: You are caught!
 ID: 19
 Description: The proctor caught you when you were trying to copy from your deskmate. Ouch.
-Option[r,{restart()}]: Restart game (press r)
 
 Page: You didn't score high enough...
 ID: 20
 Description: It's just so close...
-Option[r,{restart()}]: Restart game (press r)

@@ -2,7 +2,7 @@
 
 Author: Cheyu Tu
 
-Design: (TODO: In two sentences or fewer, describe what is new and interesting about your game.)
+Design: you’re a middle school kid ranked as the 12th by grade in a 12-person class. There’s an upcoming important exam, and only the top half (rank 1-6) students in the exam can go to a high school. 
 
 Text Drawing: (TODO: how does the text drawing in this game work? Is text precomputed? Rendered at runtime? What files or utilities are involved?)
 
@@ -14,9 +14,15 @@ Screen Shot:
 
 How To Play:
 
-(TODO: describe the controls and (if needed) goals/strategy.)
+You'll start at the classroom scene. You start with 1000 dollars and an expected rank of 12.
 
-Sources: (TODO: list a source URL for any assets you did not create yourself. Make sure you have a license for the asset.)
+You can follow the instructions to press corresponding keys to interact with students, the grader, or the proctor.
+
+You can bribe them to help your ranking.
+
+Remember that during the exam, you can only copy from the person sitting next to you.
+
+Sources: None
 
 This game was built with [NEST](NEST.md).
 
