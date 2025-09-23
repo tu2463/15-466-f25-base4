@@ -30,13 +30,6 @@ struct PlayMode : Mode {
 	std::unique_ptr<FontFT> ft;
 	std::unique_ptr<TextHB> hb;
 
-	// // --- HB/FT text rendering state ---
-	// GLuint text_prog = 0;	// shader program for glyph quads
-	// GLint text_uColor = -1; // uniform location for text color
-	// GLint text_uTex = -1;	// uniform location for sampler2D
-	// GLuint text_vao = 0;	// VAO for a glyph quad
-	// GLuint text_vbo = 0;	// VBO for a glyph quad (6 verts)
-
 	//----- game state -----
 	std::vector<Page> pages;
 	int current_page_id = 0;

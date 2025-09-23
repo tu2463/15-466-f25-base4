@@ -356,74 +356,34 @@ PlayMode::PlayMode()
 		printf("running on start: running command type: %d\n", cmd.type);
 		execute_command(cmd);
 	}
-	
+
 	ft = std::make_unique<FontFT>(data_path("SUSEMono-VariableFont_wght.ttf"), 48); // pick a base px size
 	hb = std::make_unique<TextHB>(ft->get_ft_face());
 
 	// ---------- simple text shader (pos.xy in NDC, uv.xy) ----------
-	const char *text_vs = R"GLSL(
+	const char* vs = R"GLSL(
 #version 330 core
 layout(location=0) in vec2 aPos;
 layout(location=1) in vec2 aUV;
 out vec2 vUV;
-void main() {
+void main(){
   vUV = aUV;
-  gl_Position = vec4(aPos, 0.0, 1.0);
+  gl_Position = vec4(aPos, 0.0, 1.0); // NDC already
 }
 )GLSL";
-
-	const char *text_fs = R"GLSL(
+const char* fs = R"GLSL(
 #version 330 core
 in vec2 vUV;
 out vec4 FragColor;
-uniform sampler2D uTex;   // GL_R8 glyph texture
-uniform vec3 uColor;      // text color
-void main() {
+uniform sampler2D uTex;  // GL_R8 glyph atlas/texture
+uniform vec3 uColor;     // text color
+void main(){
   float a = texture(uTex, vUV).r;
   FragColor = vec4(uColor, a);
 }
 )GLSL";
 
-	// If you already have a helper like gl_compile_program(), use it. Otherwise:
-	auto compile_shader = [](GLenum type, const char *src) -> GLuint
-	{
-		GLuint s = glCreateShader(type);
-		glShaderSource(s, 1, &src, nullptr);
-		glCompileShader(s);
-		GLint ok = GL_FALSE;
-		glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-		if (!ok)
-		{
-			char log[4096];
-			glGetShaderInfoLog(s, sizeof log, nullptr, log);
-			fprintf(stderr, "%s\n", log);
-		}
-		return s;
-	};
-	auto link_program = [](GLuint vs, GLuint fs) -> GLuint
-	{
-		GLuint p = glCreateProgram();
-		glAttachShader(p, vs);
-		glAttachShader(p, fs);
-		glLinkProgram(p);
-		GLint ok = GL_FALSE;
-		glGetProgramiv(p, GL_LINK_STATUS, &ok);
-		if (!ok)
-		{
-			char log[4096];
-			glGetProgramInfoLog(p, sizeof log, nullptr, log);
-			fprintf(stderr, "%s\n", log);
-		}
-		glDetachShader(p, vs);
-		glDetachShader(p, fs);
-		glDeleteShader(vs);
-		glDeleteShader(fs);
-		return p;
-	};
-
-	GLuint vs = compile_shader(GL_VERTEX_SHADER, text_vs);
-	GLuint fs = compile_shader(GL_FRAGMENT_SHADER, text_fs);
-	text_prog = link_program(vs, fs);
+	text_prog = gl_compile_program(vs, fs);
 
 	glUseProgram(text_prog);
 	text_uColor = glGetUniformLocation(text_prog, "uColor");
@@ -494,12 +454,12 @@ static void draw_shaped_text(const std::string &s, float px, glm::vec2 origin_nd
 		float y1 = origin_ndc.y + ((gy + g.size.y) / 540.0f);
 
 		float verts[6 * 4] = {
-			x0, y0, 0.0f, 0.0f,
-			x1, y0, 1.0f, 0.0f,
-			x1, y1, 1.0f, 1.0f,
-			x0, y0, 0.0f, 0.0f,
-			x1, y1, 1.0f, 1.0f,
-			x0, y1, 0.0f, 1.0f};
+			x0, y0, 0.0f, 1.0f,
+			x1, y0, 1.0f, 1.0f,
+			x1, y1, 1.0f, 0.0f,
+			x0, y0, 0.0f, 1.0f,
+			x1, y1, 1.0f, 0.0f,
+			x0, y1, 0.0f, 0.0f};
 
 		glBindTexture(GL_TEXTURE_2D, g.tex);
 		glBindVertexArray(vao);
@@ -514,29 +474,6 @@ static void draw_shaped_text(const std::string &s, float px, glm::vec2 origin_nd
 	glDisable(GL_BLEND);
 	glUseProgram(0);
 }
-
-// PlayMode::PlayMode()
-// {
-// 	// ft = std::make_unique<FontFT>(data_path("SUSEMono-VariableFont_wght.ttf"), 48); // pick a base px size
-// 	// hb = std::make_unique<TextHB>(ft->get_ft_face());
-
-// 	// // make a simple dynamic quad vbo: 6 verts (pos2, uv2) per glyph
-// 	// glGenVertexArrays(1, &text_vao);
-// 	// glGenBuffers(1, &text_vbo);
-// 	// glBindVertexArray(text_vao);
-// 	// glBindBuffer(GL_ARRAY_BUFFER, text_vbo);
-// 	// glBufferData(GL_ARRAY_BUFFER, 6 * 4 * sizeof(float), nullptr, GL_DYNAMIC_DRAW); // will update per glyph
-
-// 	// Load the pages from the text file; also initialize objects and starting page
-// 	int start_page = 0;
-// 	pages = loadPages(data_path("text.txt"), objects, start_page);
-// 	current_page_id = start_page;
-
-// 	for (auto &cmd : pages[current_page_id].running_commands) {
-// 		printf("running on start: running command type: %d\n", cmd.type);
-// 		execute_command(cmd);
-// 	}
-// }
 
 PlayMode::~PlayMode()
 {
@@ -553,12 +490,8 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 			if (!opt.key.empty() && opt.key[0] == (char)evt.key.key)
 			{
 				// start executing this option's command sequence
-				// push commands into the queue in-order
 				for (auto &cmd : opt.commands)
-					// 	command_queue.push_back(cmd);
-					// run sequence until it blocks on a wait'
 					execute_command(cmd);
-				// execute_command_sequence({});
 			}
 		}
 	}
@@ -567,7 +500,6 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 
 void PlayMode::update(float elapsed)
 {
-	// no-op: wait() removed, nothing to resume
 }
 
 void PlayMode::draw(glm::uvec2 const &drawable_size)
@@ -624,18 +556,18 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	// }
 
 	// title near top:
-	draw_shaped_text(current_page.title, 48.0f, /*origin*/ glm::vec2(-0.9f * aspect, +0.85f),
+	draw_shaped_text(current_page.title, 24.0f, /*origin*/ glm::vec2(-0.9f * aspect, +0.85f),
 					 aspect, *ft, *hb, text_vao, text_vbo);
 
 	// description below:
-	draw_shaped_text(current_page.description, 36.0f, glm::vec2(-0.9f * aspect, +0.65f),
+	draw_shaped_text(current_page.description, 12.0f, glm::vec2(-0.9f * aspect, +0.65f),
 					 aspect, *ft, *hb, text_vao, text_vbo);
 
 	// options + “Text: --” lines:
 	float y = +0.45f;
 	for (auto const &text : current_page.texts)
 	{
-		draw_shaped_text(text, 32.0f, glm::vec2(-0.9f * aspect, y),
+		draw_shaped_text(text, 16.0f, glm::vec2(-0.9f * aspect, y),
 						 aspect, *ft, *hb, text_vao, text_vbo);
 		y -= 0.10f * 2.0f; // spacing
 	}
