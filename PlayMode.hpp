@@ -3,6 +3,8 @@
 #include "Scene.hpp"
 #include "Page.hpp"
 #include "Sound.hpp"
+#include "FontFT.hpp"
+#include "TextHB.hpp"
 
 #include <glm/glm.hpp>
 
@@ -10,19 +12,6 @@
 #include <deque>
 #include <string>
 #include <unordered_map>
-
-struct Person {
-	int bribe_cost;
-	bool bribed;
-	void bribe();
-};
-
-struct Student : Person
-{
-	int rank;
-	int switch_cost;
-	std::vector<int> seat; // desk_id, left_or_right
-};
 
 struct PlayMode : Mode {
 	PlayMode();
@@ -37,13 +26,18 @@ struct PlayMode : Mode {
 	virtual void update(float elapsed) override;
 	virtual void draw(glm::uvec2 const &drawable_size) override;
 
+	// -- font rendering --
+	std::unique_ptr<FontFT> ft;
+	std::unique_ptr<TextHB> hb;
+
+	// // --- HB/FT text rendering state ---
+	// GLuint text_prog = 0;	// shader program for glyph quads
+	// GLint text_uColor = -1; // uniform location for text color
+	// GLint text_uTex = -1;	// uniform location for sampler2D
+	// GLuint text_vao = 0;	// VAO for a glyph quad
+	// GLuint text_vbo = 0;	// VBO for a glyph quad (6 verts)
+
 	//----- game state -----
-	std::vector<Student> students;
-	Person grader;
-	Person proctor;
-	bool exam_started = false;
-	bool game_success = false;
-	bool game_failure = false;
 	std::vector<Page> pages;
 	int current_page_id = 0;
 
@@ -53,12 +47,8 @@ struct PlayMode : Mode {
 	// execute a parsed page command
 	bool execute_command(const PageCommand &cmd);
 
-	// execute a sequence of commands
-	// bool execute_command_sequence(const std::vector<PageCommand> &cmds);
-
 	// queued command sequence state (commands being executed stepwise)
 	std::deque<PageCommand> command_queue;
-
 
 	//input tracking:
 	struct Button {

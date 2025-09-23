@@ -2,19 +2,27 @@
 #ifndef TEXTHB_HPP
 #define TEXTHB_HPP
 
-// #include <harfbuzz/hb.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <hb.h>
 #include <string>
 #include <vector>
 
-class TextHB {
-public:
-    TextHB();
-    ~TextHB();
+struct GlyphRun
+{
+    std::vector<hb_glyph_info_t> infos;
+    std::vector<hb_glyph_position_t> poss;
+};
 
-    std::vector<hb_glyph_info_t> shape_text(const std::string& text, FontFT& font);
+class TextHB
+{
+public:
+    explicit TextHB(FT_Face face);
+    ~TextHB();
+    GlyphRun shape(const std::string &utf8);
 
 private:
-    hb_font_t* hb_font;
+    hb_font_t *hb_font = nullptr;
 };
 
 #endif

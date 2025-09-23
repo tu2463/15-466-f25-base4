@@ -4,23 +4,30 @@
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
-// #include <GL/glew.h>
+#include "GL.hpp" // for GLuint and GL enums
+#include <glm/glm.hpp>
 #include <string>
-#include <map>
+#include <unordered_map>
 
-class FontFT {
+struct Glyph
+{
+    GLuint tex = 0;
+    glm::ivec2 size = {0, 0};
+    glm::ivec2 bearing = {0, 0}; // bitmap_left, bitmap_top
+    float advance = 0.0f;        // in pixels
+};
+
+class FontFT
+{
 public:
-    FontFT(const std::string& font_path, int font_size);
+    FontFT(const std::string &font_path, int pixel_size);
     ~FontFT();
-
-    GLuint get_texture_for_char(char c);
-    void load_font(const std::string& font_path, int font_size);
-
+    FT_Face get_ft_face() const { return ft_face; }
+    const Glyph &get_glyph(FT_UInt glyph_index); // caches on demand
 private:
-    FT_Library ft_library;
-    FT_Face ft_face;
-    std::map<char, GLuint> character_textures;
-    GLuint load_char_texture(FT_UInt glyph_index);
+    FT_Library ft_library = nullptr;
+    FT_Face ft_face = nullptr;
+    std::unordered_map<FT_UInt, Glyph> cache;
 };
 
 #endif

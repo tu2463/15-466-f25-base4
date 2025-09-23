@@ -1,58 +1,49 @@
-// FontFT.cpp
 #include "FontFT.hpp"
 #include <stdexcept>
-#include <iostream>
 
-FontFT::FontFT(const std::string &font_path, int font_size)
+FontFT::FontFT(const std::string &font_path, int pixel_size)
 {
     if (FT_Init_FreeType(&ft_library))
-    {
-        throw std::runtime_error("Could not initialize FreeType library.");
-    }
-
+        throw std::runtime_error("FT init failed");
     if (FT_New_Face(ft_library, font_path.c_str(), 0, &ft_face))
-    {
-        throw std::runtime_error("Could not open font file.");
-    }
-
-    FT_Set_Pixel_Sizes(ft_face, 0, font_size);
-    load_font(font_path, font_size);
+        throw std::runtime_error("Open font failed");
+    FT_Set_Pixel_Sizes(ft_face, 0, pixel_size); // set height in px
 }
 
 FontFT::~FontFT()
 {
-    FT_Done_Face(ft_face);
-    FT_Done_FreeType(ft_library);
+    if (ft_face)
+        FT_Done_Face(ft_face);
+    if (ft_library)
+        FT_Done_FreeType(ft_library);
 }
 
-void FontFT::load_font(const std::string &font_path, int font_size)
+const Glyph &FontFT::get_glyph(FT_UInt glyph_index)
 {
-    for (char c = 32; c < 128; ++c)
-    { // Load ASCII characters
-        GLuint tex = get_texture_for_char(c);
-        character_textures[c] = tex;
-    }
-}
+    auto it = cache.find(glyph_index);
+    if (it != cache.end())
+        return it->second;
 
-GLuint FontFT::get_texture_for_char(char c)
-{
-    GLuint texture;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    if (FT_Load_Glyph(ft_face, glyph_index, FT_LOAD_RENDER)) // renders into face->glyph->bitmap
+        throw std::runtime_error("FT_Load_Glyph failed");
 
-    FT_UInt glyph_index = FT_Get_Char_Index(ft_face, c);
-    if (FT_Load_Glyph(ft_face, glyph_index, FT_LOAD_RENDER))
-    {
-        throw std::runtime_error("Failed to load glyph.");
-    }
+    FT_GlyphSlot g = ft_face->glyph;
 
-    GLuint texture = load_char_texture(glyph_index);
-    return texture;
-}
+    Glyph out{};
+    out.size = {int(g->bitmap.width), int(g->bitmap.rows)};
+    out.bearing = {g->bitmap_left, g->bitmap_top};
+    out.advance = float(g->advance.x) / 64.0f; // 26.6 to pixels
 
-GLuint FontFT::load_char_texture(FT_UInt glyph_index)
-{
-    FT_Load_Glyph(ft_face, glyph_index, FT_LOAD_RENDER);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, ft_face->glyph->bitmap.width, ft_face->glyph->bitmap.rows, 0, GL_RED, GL_UNSIGNED_BYTE, ft_face->glyph->bitmap.buffer);
-    return texture;
+    glGenTextures(1, &out.tex);
+    glBindTexture(GL_TEXTURE_2D, out.tex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8,
+                 out.size.x, out.size.y, 0, GL_RED, GL_UNSIGNED_BYTE, g->bitmap.buffer);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    auto res = cache.emplace(glyph_index, out);
+    return res.first->second;
 }

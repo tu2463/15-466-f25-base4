@@ -1,28 +1,40 @@
-// TextHB.cpp
 #include "TextHB.hpp"
-#include "FontFT.hpp"
+#include <hb-ft.h> // IMPORTANT: the FT adapter
 #include <stdexcept>
 
-TextHB::TextHB() : hb_font(nullptr) {}
-
-TextHB::~TextHB() {
-    if (hb_font) {
-        hb_font_destroy(hb_font);
-    }
+TextHB::TextHB(FT_Face face)
+{
+    hb_font = hb_ft_font_create(face, nullptr);
+    if (!hb_font)
+        throw std::runtime_error("hb_ft_font_create failed");
 }
 
-std::vector<hb_glyph_info_t> TextHB::shape_text(const std::string& text, FontFT& font) {
-    hb_buffer_t* buffer = hb_buffer_create();
-    hb_buffer_add_utf8(buffer, text.c_str(), -1, 0, -1);
-    hb_buffer_guess_segment_properties(buffer);
+TextHB::~TextHB()
+{
+    if (hb_font)
+        hb_font_destroy(hb_font);
+}
 
-    hb_font = hb_font_create_from_face(font.get_face());
+GlyphRun TextHB::shape(const std::string &utf8)
+{
+    hb_buffer_t *buf = hb_buffer_create();
+    hb_buffer_add_utf8(buf, utf8.c_str(), -1, 0, -1);
+    hb_buffer_guess_segment_properties(buf); // set dir/script/lang heuristically
 
-    hb_shape(hb_font, buffer, NULL, 0);
-    unsigned int len = hb_buffer_get_length(buffer);
-    std::vector<hb_glyph_info_t> glyph_info(len);
-    hb_buffer_get_glyph_infos(buffer, 0);
-    hb_buffer_destroy(buffer);
+    hb_shape(hb_font, buf, nullptr, 0);
 
-    return glyph_info;
+    unsigned int n = hb_buffer_get_length(buf);
+    GlyphRun run;
+    run.infos.resize(n);
+    run.poss.resize(n);
+    auto *infos = hb_buffer_get_glyph_infos(buf, nullptr);
+    auto *poss = hb_buffer_get_glyph_positions(buf, nullptr);
+    for (unsigned int i = 0; i < n; ++i)
+    {
+        run.infos[i] = infos[i];
+        run.poss[i] = poss[i];
+    }
+
+    hb_buffer_destroy(buf);
+    return run;
 }
