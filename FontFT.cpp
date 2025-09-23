@@ -8,6 +8,7 @@ FontFT::FontFT(const std::string &font_path, int pixel_size)
     if (FT_New_Face(ft_library, font_path.c_str(), 0, &ft_face))
         throw std::runtime_error("Open font failed");
     FT_Set_Pixel_Sizes(ft_face, 0, pixel_size); // set height in px
+    pixel_size_ = pixel_size;
 }
 
 FontFT::~FontFT()

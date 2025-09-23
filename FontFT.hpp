@@ -24,9 +24,11 @@ public:
     ~FontFT();
     FT_Face get_ft_face() const { return ft_face; }
     const Glyph &get_glyph(FT_UInt glyph_index); // caches on demand
+    int pixel_size() const { return pixel_size_; }
 private:
     FT_Library ft_library = nullptr;
     FT_Face ft_face = nullptr;
+    int pixel_size_ = 0;
     std::unordered_map<FT_UInt, Glyph> cache;
 };
 

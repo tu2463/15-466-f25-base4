@@ -344,6 +344,8 @@ namespace {
     GLint  text_uTex   = -1;
     GLuint text_vao    = 0;
     GLuint text_vbo    = 0;
+	GLint  text_uClip  = -1;
+	static float g_tracking_px = -1.0f; // tweak this (in pixels). Negative tightens spacing.
 }
 
 PlayMode::PlayMode()
@@ -363,12 +365,13 @@ PlayMode::PlayMode()
 	// ---------- simple text shader (pos.xy in NDC, uv.xy) ----------
 	const char* vs = R"GLSL(
 #version 330 core
-layout(location=0) in vec2 aPos;
+layout(location=0) in vec2 aPos;   // WORLD space (x,y); z=0, w=1
 layout(location=1) in vec2 aUV;
+uniform mat4 uClip;                // same as DrawLines' world_to_clip
 out vec2 vUV;
 void main(){
   vUV = aUV;
-  gl_Position = vec4(aPos, 0.0, 1.0); // NDC already
+  gl_Position = uClip * vec4(aPos, 0.0, 1.0);
 }
 )GLSL";
 const char* fs = R"GLSL(
@@ -387,8 +390,9 @@ void main(){
 
 	glUseProgram(text_prog);
 	text_uColor = glGetUniformLocation(text_prog, "uColor");
-	text_uTex = glGetUniformLocation(text_prog, "uTex");
-	glUniform1i(text_uTex, 0); // sampler uses texture unit 0
+	text_uTex   = glGetUniformLocation(text_prog, "uTex");
+	text_uClip  = glGetUniformLocation(text_prog, "uClip");  // <-- NEW
+	glUniform1i(text_uTex, 0);
 	glUseProgram(0);
 
 	// ---------- VAO/VBO for a single glyph quad (6 verts, pos.xy + uv.xy) ----------
@@ -406,73 +410,78 @@ void main(){
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-static void draw_shaped_text(const std::string &s, float px, glm::vec2 origin_ndc,
-							 float aspect, FontFT &font, TextHB &shaper,
-							 GLuint vao, GLuint vbo)
-{
-	// NDC → pixel scale: you already use a matrix that maps [-aspect,+aspect]x[-1,+1] to screen.
-	// We'll place glyphs in that space by converting pixel advances to NDC deltas:
-	auto run = shaper.shape(s);
-	float pen_x_px = 0.0f, pen_y_px = 0.0f;
+static void draw_shaped_text(
+    const std::string& s,
+    glm::vec3 const& anchor_in,
+    glm::vec3 const& x,          // world basis for text x-axis
+    glm::vec3 const& y,          // world basis for text y-axis
+    glm::u8vec4 const& color,
+    glm::mat4 const& world_to_clip,
+    FontFT &font, TextHB &shaper
+){
+    if (s.empty()) return;
 
-	glUseProgram(text_prog);
-	glActiveTexture(GL_TEXTURE0);
-	glUniform3f(text_uColor, 1.0f, 1.0f, 1.0f); // or any color you want
+    auto run = shaper.shape(s);
+    if (run.infos.empty()) return;
 
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    // convert FreeType pixels to world units using the magnitudes of x and y:
+    float font_px = float(font.pixel_size());
+    glm::vec3 per_px_x = x / font_px;
+    glm::vec3 per_px_y = y / font_px;
 
-	for (size_t i = 0; i < run.infos.size(); ++i)
-	{
-		FT_UInt gi = run.infos[i].codepoint; // hb uses "codepoint" = GLYPH INDEX *after* shaping
-		auto pos = run.poss[i];
-		// HarfBuzz positions are in 26.6 *font units* scaled to "pixel space" by hb-ft; divide by 64 to get px:
-		float x_off = float(pos.x_offset) / 64.0f;
-		float y_off = float(pos.y_offset) / 64.0f;
-		float x_adv = float(pos.x_advance) / 64.0f;
-		float y_adv = float(pos.y_advance) / 64.0f;
+    // set program + uniforms:
+    glUseProgram(text_prog);
+    glUniform3f(text_uColor, color.r/255.0f, color.g/255.0f, color.b/255.0f);
+    glUniformMatrix4fv(text_uClip, 1, GL_FALSE, glm::value_ptr(world_to_clip));
+    glActiveTexture(GL_TEXTURE0);
 
-		auto const &g = font.get_glyph(gi);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-		// baseline pixel position for this glyph bitmap lower-left:
-		float gx = pen_x_px + x_off + g.bearing.x;
-		float gy = pen_y_px + y_off - g.bearing.y; // FreeType bearing.y is top; convert to lower-left
+    glm::vec3 pen = anchor_in;
+    for (size_t i=0; i<run.infos.size(); ++i) {
+        FT_UInt gi = run.infos[i].codepoint;
+        auto const &pos = run.poss[i];
 
-		// // convert a pixel rect [gx,gy, gx+w, gy+h] to NDC:
-		// auto to_ndc = [aspect](float x_px, float y_px) -> glm::vec2
-		// {
-		// 	// assume your projection is the same as DrawLines:
-		// 	//  x_ndc = x_px * (2/width) * aspect? — easier: scale everything relative to a 1.0 == screen height
-		// 	// We'll treat 1.0 in NDC Y as full screen height; so pixels->NDC: y_px -> (y_px / screen_height)*2
-		// 	// But we don't have screen height here. Instead, rely on caller to pass origin_ndc computed in same space.
-		// 	return glm::vec2(x_px, y_px); // we'll embed pixels as “NDC-like” units by scaling elsewhere if desired
-		// };
+        float x_off = float(pos.x_offset)  / 64.0f;
+        float y_off = float(pos.y_offset)  / 64.0f;
+        float x_adv = float(pos.x_advance) / 64.0f;
+        float y_adv = float(pos.y_advance) / 64.0f;
 
-		float x0 = origin_ndc.x + (gx / 540.0f) * 1.0f * aspect; // 540 = half of a 1080p height: tweak scale
-		float y0 = origin_ndc.y + (gy / 540.0f);
-		float x1 = origin_ndc.x + ((gx + g.size.x) / 540.0f) * aspect;
-		float y1 = origin_ndc.y + ((gy + g.size.y) / 540.0f);
+        auto const &g = font.get_glyph(gi);
 
-		float verts[6 * 4] = {
-			x0, y0, 0.0f, 1.0f,
-			x1, y0, 1.0f, 1.0f,
-			x1, y1, 1.0f, 0.0f,
-			x0, y0, 0.0f, 1.0f,
-			x1, y1, 1.0f, 0.0f,
-			x0, y1, 0.0f, 0.0f};
+        // place bitmap lower-left in world:
+        glm::vec3 base = pen + per_px_x * (x_off + g.bearing.x)
+                              + per_px_y * (y_off - g.bearing.y);
 
-		glBindTexture(GL_TEXTURE_2D, g.tex);
-		glBindVertexArray(vao);
-		glBindBuffer(GL_ARRAY_BUFFER, vbo);
-		glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-		// bind your textured shader & uniforms here (proj already set from your main draw)
-		glDrawArrays(GL_TRIANGLES, 0, 6);
+        // quad corners in WORLD space:
+        glm::vec3 p00 = base;
+        glm::vec3 p10 = base + per_px_x * float(g.size.x);
+        glm::vec3 p11 = p10  + per_px_y * float(g.size.y);
+        glm::vec3 p01 = base + per_px_y * float(g.size.y);
 
-		pen_x_px += x_adv;
-		pen_y_px += y_adv; // usually 0 for horizontal
-	}
-	glDisable(GL_BLEND);
-	glUseProgram(0);
+        // upload as vec2 (drop z):
+        float verts[6*4] = {
+            p00.x, p00.y, 0.0f, 1.0f,
+            p10.x, p10.y, 1.0f, 1.0f,
+            p11.x, p11.y, 1.0f, 0.0f,
+            p00.x, p00.y, 0.0f, 1.0f,
+            p11.x, p11.y, 1.0f, 0.0f,
+            p01.x, p01.y, 0.0f, 0.0f
+        };
+
+        glBindTexture(GL_TEXTURE_2D, g.tex);
+        glBindVertexArray(text_vao);
+        glBindBuffer(GL_ARRAY_BUFFER, text_vbo);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // advance pen in pixels + optional tracking:
+        pen += per_px_x * (x_adv + g_tracking_px) + per_px_y * y_adv;
+    }
+
+    glDisable(GL_BLEND);
+    glUseProgram(0);
 }
 
 PlayMode::~PlayMode()
@@ -528,10 +537,10 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	constexpr float H = 0.05f;
 	// constexpr float H_title = H * 1.6f;
 	// constexpr float H_description = H * 0.8f;
-	constexpr float H_header = H;
-	// constexpr float line_spacing = H * 1.5f;
+	// constexpr float H_header = H;
+	constexpr float line_spacing = H * 1.5f;
 	constexpr float margin_left = H;
-	constexpr float margin_top = 4.0f * H;
+	constexpr float margin_top = 3.0f * H;
 
 	int money_amount = 0;
 	int rank_amount = 12;
@@ -541,8 +550,8 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	auto it_r = objects.find("rank");
 	if (it_r != objects.end())
 		rank_amount = it_r->second;
-	lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
-					glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
+	// lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
+					// glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
 
 	// constexpr float title_margin_top = margin_top + H * 3.0f;
 	// lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
@@ -555,22 +564,52 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	// 	lines.draw_text(text, glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	// }
 
-	// title near top:
-	draw_shaped_text(current_page.title, 24.0f, /*origin*/ glm::vec2(-0.9f * aspect, +0.85f),
-					 aspect, *ft, *hb, text_vao, text_vbo);
+	glm::vec3 anchor;
+	glm::vec3 X = glm::vec3(H, 0.0f, 0.0f);
+    glm::vec3 Y = glm::vec3(0.0f, H, 0.0f);
+	glm::mat4 world_to_clip = glm::mat4(
+        1.0f / aspect, 0.0f, 0.0f, 0.0f,
+        0.0f,          1.0f, 0.0f, 0.0f,
+        0.0f,          0.0f, 1.0f, 0.0f,
+        0.0f,          0.0f, 0.0f, 1.0f
+    );
 
-	// description below:
-	draw_shaped_text(current_page.description, 12.0f, glm::vec2(-0.9f * aspect, +0.65f),
-					 aspect, *ft, *hb, text_vao, text_vbo);
+	anchor = glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0);
+	draw_shaped_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
+					 anchor, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,0,255),
+					 world_to_clip, *ft, *hb);
 
-	// options + “Text: --” lines:
-	float y = +0.45f;
-	for (auto const &text : current_page.texts)
+	constexpr float title_margin_top = margin_top + H * 2.0f;
+	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0f);
+    draw_shaped_text("You are at " + current_page.title, anchor, 1.6f*X, 1.6f*Y, glm::u8vec4(255,255,255,255),
+                     world_to_clip, *ft, *hb);
+
+	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top - line_spacing, 0.0f);
+    draw_shaped_text(current_page.description, anchor, 0.9f*X, 0.9f*Y, glm::u8vec4(220,220,220,255),
+                     world_to_clip, *ft, *hb);
+
+	// float lines_down = 0.0f;
+	constexpr float text_margin_top = title_margin_top + H * 2.0f;
+	for (int i = 0; i < current_page.texts.size(); ++i)
 	{
-		draw_shaped_text(text, 16.0f, glm::vec2(-0.9f * aspect, y),
-						 aspect, *ft, *hb, text_vao, text_vbo);
-		y -= 0.10f * 2.0f; // spacing
+		const std::string &text = current_page.texts[i];
+		anchor = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
+		draw_shaped_text(text, anchor, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
+                         world_to_clip, *ft, *hb);
+		
+
+		// lines.draw_text(text, glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	}
+
+
+	
+    // for (auto const& t : current_page.texts) {
+    //     glm::vec3 a = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
+		
+    //     draw_shaped_text(t, a, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
+    //                      world_to_clip, *ft, *hb);
+    //     lines_down += 1.5f; // line spacing in "H" units
+    // }
 
 	GL_ERRORS();
 }
