@@ -112,7 +112,7 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: You gave up!
 ID: 14
-Description: Money’s gone. Dreams are gone.
+Description: You are running out of money. Money’s gone. Dreams are gone.
 
 Page: Exam Start
 ID: 15
@@ -120,16 +120,18 @@ Description: You are taking the exam now...
 If[larger(rank,6)]:{to(20)}
 If[smaller(canCopy,1)]:{to(19)}
 set(rank,12)
-If[larger(deskmate,10);larger(copy11,0)]:{get(rank,-1);to(21)}
-If[larger(deskmate,9);larger(copy10,0)]:{get(rank,-1);to(21)}
-If[larger(deskmate,8);larger(copy8,0)]:{get(rank,-2);to(21)}
-If[larger(deskmate,7);larger(copy7,0)]:{get(rank,-2);to(21)}
-If[larger(deskmate,6);larger(copy6,0)]:{get(rank,-2);to(21)}
-If[larger(deskmate,5);larger(copy5,0)]:{get(rank,-2);to(21)}
-If[larger(deskmate,4);larger(copy4,0)]:{get(rank,-2);to(21)}
-If[larger(deskmate,3);larger(copy3,0)]:{get(rank,-4);to(21)}
-If[larger(deskmate,2);larger(copy2,0)]:{get(rank,-9);to(21)}
-If[larger(deskmate,1);larger(copy1,0)]:{get(rank,-10);to(21)}
+If[larger(deskmate,10);smaller(deskmate,12);larger(copy11,0)]:{get(rank,-1);to(21)}
+If[larger(deskmate,9);smaller(deskmate,11);larger(copy10,0)]:{get(rank,-1);to(21)}
+If[larger(deskmate,8);smaller(deskmate,10);larger(copy9,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,7);smaller(deskmate,9);larger(copy8,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,6);smaller(deskmate,8);larger(copy7,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,5);smaller(deskmate,7);larger(copy6,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,4);smaller(deskmate,6);larger(copy5,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,3);smaller(deskmate,5);larger(copy4,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,2);smaller(deskmate,4);larger(copy3,0)]:{get(rank,-4);to(21)}
+If[larger(deskmate,1);smaller(deskmate,3);larger(copy2,0)]:{get(rank,-9);to(21)}
+If[larger(deskmate,0);smaller(deskmate,2);larger(copy1,0)]:{get(rank,-10);to(21)}
+If[larger(deskmate,0)]:{to(21)}
 
 Page: You are caught!
 ID: 16
