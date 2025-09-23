@@ -1,5 +1,7 @@
+// Credit: Used ChatGPT for assistance
+
 #include "TextHB.hpp"
-#include <hb-ft.h> // IMPORTANT: the FT adapter
+#include <hb-ft.h>
 #include <stdexcept>
 
 TextHB::TextHB(FT_Face face)
