@@ -173,3 +173,4 @@ If[smaller(rank,7)]:{to(18)}
 Page: You didn't score high enough...
 ID: 23
 Description: You tried, but it wasn’t enough.
+Text: Remember that you can only copy from the person sitting next to you.
