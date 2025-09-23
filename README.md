@@ -83,7 +83,7 @@ You can bribe them to help your ranking.
 
 Remember that during the exam, you can only copy from the person sitting next to you.
 
-Sources: -
+Sources: https://fonts.google.com/specimen/SUSE+Mono
 
 Credit: Used ChatGPT to slightly improve the description from my text.txt. I wrote the text by myself first.
 
