@@ -1,8 +1,3 @@
-State: Game Start
-
-Object: money
-Object: rank
-
 get(money,1000)
 get(rank,12)
 get(deskmate10, 1)
@@ -14,8 +9,14 @@ Option[1,{to(1)}]: Student 1 (press 1)
 Option[2,{to(2)}]: Student 2 (press 2)
 Option[3,{to(3)}]: Student 3 (press 3)
 Option[4,{to(4)}]: Student 4 (press 4)
+Option[5,{to(5)}]: Student 5 (press 5)
+Option[6,{to(6)}]: Student 6 (press 6)
+Option[7,{to(7)}]: Student 7 (press 7)
+Option[8,{to(8)}]: Student 8 (press 8)
+Option[9,{to(9)}]: Student 9 (press 9)
 Option[a,{to(10)}]: Student 10 (press a)
 Option[b,{to(11)}]: Student 11 (press b)
+Text: --
 Option[g,{to(12)}]: Grader (press g)
 Option[p,{to(13)}]: Proctor (press p)
 Text: --
@@ -23,15 +24,15 @@ Option[s,{start()}]: Start exam! (press s)
 Option[r,{restart()}]: Restart game (press r)
 
 Page: Student 1
-Description: A good student, probably wont' let you copy her unless you give her really too much money, originally sitting with Student 4
-Option[1,{get(money,-500);get(rank,-9);get(copy1,1)}]: "Can I copy you during exam?" (-$500, expected rank+9) (press 1)
+Description: A really smart, excellent person in every aspects, probably wont' let you copy her unless you give her really a lot of money. Originally sitting with Student 4
+Option[1,{get(money,-500);get(rank,-10);get(copy1,1)}]: "Can I copy you during exam?" (-$600, expected rank+10) (press 1)
 Option[2,{get(money,-50);get(deskmate4,1)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 2
 ID: 2
-Description: A good student, originally sitting with Student 6
-Option[1,{get(money,-450);get(rank,-8);get(copy2,1)}]: "Can I copy you during exam?" (-$450, expected rank+8) (press 1)
+Description: A reallt smart, excellent student, just like Student 1. Student 1 and 2 are competing for the top 1 rank. Originally sitting with Student 6
+Option[1,{get(money,-500);get(rank,-9);get(copy2,1)}]: "Can I copy you during exam?" (-$500, expected rank+9) (press 1)
 Option[2,{get(money,-50);get(deskmate6,1)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
@@ -101,11 +102,27 @@ Option[b,{to(0)}]: Back (press b)
 Page: Grader
 ID: 12
 Description: She grades your exam.
-Option[1,{get(money,-550);get(rank,-3)}]: "Hey ma'am, can you do me a favor..." (-$400, expected rank+3) (press 1)
+Option[1,{get(money,-550);get(rank,-3)}]: "Hey ma'am, can you do me a favor..." (-$550, expected rank+3) (press 1)
 Option[b,{to(0)}]: Back (press b) 
 
 Page: Proctor
 ID: 13
 Description: He'll be looking at everyone during the exam.
-Option[1]: "Hey sir, can you do me a favor..." (-$300)
+Option[1,{get(money,-300);get(canCopy,1)}]: "Hey sir, can you do me a favor..." (-$300, then he will ignore you during the exam) (press 1)
 Option[b,{to(0)}]: Back (press b)
+
+Page: Failure!
+ID: 14
+Description: You are running out of money... Poor you!
+Option[r,{restart()}]: Restart game (press r)
+
+Page: Exam In Progress... Grading Exams...
+ID: 15
+Description: You just finished the exam... Let's see how well you will perform...
+wait(3000)
+If[smaller(rank,4)]:{to(16)}
+
+Page: You score really high, but you are caught!
+ID: 16
+Description: "How is it possible that this student can become top 3?" The principal walks in, "Check their paper carefully... Wait...", The principal turns to your deskmate in disbelief, "... You let them copy your answer?"
+Option[r,{restart()}]: Restart game (press r)

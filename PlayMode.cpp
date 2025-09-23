@@ -263,7 +263,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 {
 	// Clear frame so old UI (text) from previous pages doesn't persist.
 	// This ensures when the page changes, the old text is removed before drawing the new page.
-	glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
+	// glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
 	glClearDepth(1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -345,6 +345,12 @@ void PlayMode::execute_command(const PageCommand &cmd) {
 		// ensure object exists
 		if (objects.find(cmd.obj_name) == objects.end()) objects[cmd.obj_name] = 0;
 		objects[cmd.obj_name] += cmd.amount;
+
+		if (objects["money"] < 0) {
+			current_page_id = 14; // game failure
+		}
+
+		objects[cmd.obj_name] = std::max(0, objects[cmd.obj_name]); // clamp to 0 minimum
 		printf("get(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
 		printf("objects now:");
 		for (auto &p : objects) {
