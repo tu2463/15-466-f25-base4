@@ -119,9 +119,21 @@ Option[r,{restart()}]: Restart game (press r)
 Page: Grading Exams
 ID: 15
 Description: You just finished the exam... Let's see how well you will perform...
+If[larger(rank,6)]:{to(20)}
+If[smaller(canCopy,1)]:{to(19)}
+set(rank,12)
+If[larger(deskmate,10);larger(copy11,0)]:{get(rank,-1)}
+If[larger(deskmate,9);larger(copy10,0)]:{get(rank,-1)}
+If[larger(deskmate,8);larger(copy8,0)]:{get(rank,-2)}
+If[larger(deskmate,7);larger(copy7,0)]:{get(rank,-2)}
+If[larger(deskmate,6);larger(copy6,0)]:{get(rank,-2)}
+If[larger(deskmate,5);larger(copy5,0)]:{get(rank,-2)}
+If[larger(deskmate,4);larger(copy4,0)]:{get(rank,-2)}
+If[larger(deskmate,3);larger(copy3,0)]:{get(rank,-4)}
+If[larger(deskmate,2);larger(copy2,0)]:{get(rank,-9)}
+If[larger(deskmate,1);larger(copy1,0)]:{get(rank,-10)}
 If[smaller(rank,4)]:{to(16)}
 If[smaller(rank,5)]:{to(17)}
-If[larger(rank,6)]:{to(20)}
 If[smaller(rank,6)]:{to(18)}
 
 Page: You are caught!
