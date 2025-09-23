@@ -628,13 +628,13 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	constexpr float margin_top = 3.0f * H;
 
 	int money_amount = 0;
-	int rank_amount = 12;
+	// int rank_amount = 12;
 	auto it_m = objects.find("money");
 	if (it_m != objects.end())
 		money_amount = it_m->second;
-	auto it_r = objects.find("rank");
-	if (it_r != objects.end())
-		rank_amount = it_r->second;
+	// auto it_r = objects.find("rank");
+	// if (it_r != objects.end())
+	// 	rank_amount = it_r->second;
 	// lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
 	// glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
 
@@ -659,7 +659,17 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 		0.0f, 0.0f, 0.0f, 1.0f);
 
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0);
-	draw_shaped_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
+
+	// if (current_page_id < 15) {
+	// 	// before exam
+	// 	draw_shaped_text(, ...);
+	// } else {
+	// 	// after grading starts
+	// 	draw_shaped_text(, ...);
+	// }
+
+	std::string rank_text = current_page_id < 15 ? "Expected rank: " + std::to_string(objects["expected_rank"]) : "Final rank: " + std::to_string(objects["rank"]);
+	draw_shaped_text("Money: " + std::to_string(money_amount) + "   " + rank_text,
 					 anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 0, 255),
 					 world_to_clip, *ft, *hb);
 
@@ -714,6 +724,11 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 		if (objects["rank"] <= 0)
 		{
 			objects["rank"] = 1;
+		}
+
+		if (objects["expected_rank"] <= 0)
+		{
+			objects["expected_rank"] = 1;
 		}
 
 		printf("get(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
