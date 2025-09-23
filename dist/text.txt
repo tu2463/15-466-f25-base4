@@ -55,7 +55,7 @@ Option[b,{to(0)}]: Back (press b)
 Page: Student 5
 ID: 5
 Description: Clever. Doesn’t mind helping. Originally sitting with Student 7
-Option[1,{get(money,-75);get(expected_rank,-2);get(copy5,1)}]: "Can I copy you during exam?" (-$75, expected rank+1) (press 1)
+Option[1,{get(money,-75);get(expected_rank,-2);get(copy5,1)}]: "Can I copy you during exam?" (-$75, expected rank+2) (press 1)
 Option[2,{get(money,-50);set(deskmate,7)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
