@@ -2,7 +2,7 @@
 #ifndef TEXTHB_HPP
 #define TEXTHB_HPP
 
-#include <harfbuzz/hb.h>
+// #include <harfbuzz/hb.h>
 #include <string>
 #include <vector>
 

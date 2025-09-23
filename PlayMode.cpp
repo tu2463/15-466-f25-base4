@@ -6,6 +6,8 @@
 #include "DrawLines.hpp"
 #include "Mesh.hpp"
 #include "Load.hpp"
+// #include "FontFT.hpp"
+// #include "TextHB.hpp"
 #include "gl_errors.hpp"
 #include "data_path.hpp"
 
@@ -13,11 +15,14 @@
 
 #include <random>
 
-Load<Sound::Sample> dusty_floor_sample(LoadTagDefault, []() -> Sound::Sample const *
-									   { return new Sound::Sample(data_path("dusty-floor.opus")); });
+// Load<Sound::Sample> dusty_floor_sample(LoadTagDefault, []() -> Sound::Sample const *
+// 									   { return new Sound::Sample(data_path("dusty-floor.opus")); });
 
-Load<Sound::Sample> honk_sample(LoadTagDefault, []() -> Sound::Sample const *
-								{ return new Sound::Sample(data_path("honk.wav")); });
+// Load<Sound::Sample> honk_sample(LoadTagDefault, []() -> Sound::Sample const *
+// 								{ return new Sound::Sample(data_path("honk.wav")); });
+
+// FontFT font(data_path("SUSEMono-VariableFont_wght.ttf"), 30); // font and size
+// TextHB textHB;
 
 std::vector<Page> loadPages(const std::string &filename)
 {
@@ -132,43 +137,63 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 		}
 		else if (evt.key.key == SDLK_SPACE)
 		{
-			if (honk_oneshot)
-				honk_oneshot->stop();
-			honk_oneshot = Sound::play_3D(*honk_sample, 0.3f, glm::vec3(4.6f, -7.8f, 6.9f)); // hardcoded position of front of car, from blender
+			// if (honk_oneshot)
+			// 	honk_oneshot->stop();
+			// honk_oneshot = Sound::play_3D(*honk_sample, 0.3f, glm::vec3(4.6f, -7.8f, 6.9f)); // hardcoded position of front of car, from blender
 		}
-	}
-	else if (evt.type == SDL_EVENT_KEY_UP)
-	{
-		if (evt.key.key == SDLK_A)
-		{
-			left.pressed = false;
-			return true;
-		}
-		else if (evt.key.key == SDLK_D)
-		{
-			right.pressed = false;
-			return true;
-		}
-		else if (evt.key.key == SDLK_W)
-		{
-			up.pressed = false;
-			return true;
-		}
-		else if (evt.key.key == SDLK_S)
-		{
-			down.pressed = false;
-			return true;
-		}
-	}
-	// else if (evt.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-	// {
-	// 	if (SDL_GetWindowRelativeMouseMode(Mode::window) == false)
-	// 	{
-	// 		SDL_SetWindowRelativeMouseMode(Mode::window, true);
-	// 		return true;
-	// 	}
-	// }
 
+		if (inClassroom())
+		{
+			switch (evt.key.key)
+			{
+			case SDLK_1:
+				current_page_id = 1;
+				return true;
+			case SDLK_2:
+				current_page_id = 2;
+				return true;
+			case SDLK_3:
+				current_page_id = 3;
+				return true;
+			case SDLK_4:
+				current_page_id = 4;
+				return true;
+			case SDLK_5:
+				current_page_id = 5;
+				return true;
+			case SDLK_6:
+				current_page_id = 6;
+				return true;
+			case SDLK_7:
+				current_page_id = 7;
+				return true;
+			case SDLK_8:
+				current_page_id = 8;
+				return true;
+			case SDLK_9:
+				current_page_id = 9;
+				return true;
+			// case SDLK_a:
+			case SDLK_A:
+				current_page_id = 10;
+				return true;
+			// case SDLK_b:
+			case SDLK_B:
+				current_page_id = 11;
+				return true;
+			// case SDLK_g:
+			case SDLK_G:
+				current_page_id = 12;
+				return true;
+			// case SDLK_p:
+			case SDLK_P:
+				current_page_id = 13;
+				return true;
+			default:
+				break;
+			}
+		}
+	}
 	return false;
 }
 
@@ -183,6 +208,12 @@ void PlayMode::update(float elapsed)
 
 void PlayMode::draw(glm::uvec2 const &drawable_size)
 {
+	// Clear frame so old UI (text) from previous pages doesn't persist.
+	// This ensures when the page changes, the old text is removed before drawing the new page.
+	glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
+	glClearDepth(1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
 	// Setup for DrawLines (UI rendering):
 	glDisable(GL_DEPTH_TEST);
 	float aspect = float(drawable_size.x) / float(drawable_size.y);
@@ -207,15 +238,14 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	constexpr float margin_left = 0.5 * H;
 	constexpr float margin_top = 3.0f * H;
 
-	// printf("current_page title:%s\n", current_page.title.c_str());
 	lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
 	lines.draw_text(current_page.description, glm::vec3(-aspect + margin_left, +1.0f - margin_top - line_spacing * 1.0f, 0.0), glm::vec3(H_description, 0.0f, 0.0f), glm::vec3(0.0f, H_description, 0.0f));
 
-	constexpr float option_margin_top = margin_top + H * 2.0f;
+	constexpr float text_margin_top = margin_top + H * 2.0f;
 	for (int i = 0; i < current_page.texts.size(); ++i)
 	{
-		const std::string &option = current_page.texts[i];
-		lines.draw_text(option, glm::vec3(-aspect + margin_left, +1.0f - option_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
+		const std::string &text = current_page.texts[i];
+		lines.draw_text(text, glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	}
 
 	GL_ERRORS();
@@ -225,3 +255,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 // 	//the vertex position here was read from the model in blender:
 // 	return lower_leg->make_world_from_local() * glm::vec4(-1.26137f, -11.861f, 0.0f, 1.0f);
 // }
+
+bool PlayMode::inClassroom() const {
+    return current_page_id == 0;
+}
