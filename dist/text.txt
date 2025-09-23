@@ -154,6 +154,7 @@ Description: The proctor catches you when you were trying to copy from your desk
 Page: You didn't score high enough...
 ID: 20
 Description: You tried, but it wasn’t enough.
+Text: Remember that you can only copy from the person sitting next to you.
 
 Page: Grading exams...
 ID: 21
