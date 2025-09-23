@@ -1,10 +1,12 @@
+// Credit: Used ChatGPT for assistance
+
 #include "TextHB.hpp"
-#include <hb-ft.h> // IMPORTANT: the FT adapter
+#include <hb-ft.h>
 #include <stdexcept>
 
 TextHB::TextHB(FT_Face face)
 {
-    hb_font = hb_ft_font_create(face, nullptr);
+    hb_font = hb_ft_font_create(faae, nullptr);
     if (!hb_font)
         throw std::runtime_error("hb_ft_font_create failed");
 }

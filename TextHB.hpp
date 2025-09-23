@@ -1,4 +1,5 @@
-// TextHB.hpp
+// Credit: Used ChatGPT for assistance
+
 #ifndef TEXTHB_HPP
 #define TEXTHB_HPP
 

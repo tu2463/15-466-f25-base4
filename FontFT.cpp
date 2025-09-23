@@ -1,3 +1,5 @@
+// Credit: Used ChatGPT for assistance
+
 #include "FontFT.hpp"
 #include <stdexcept>
 

@@ -286,48 +286,53 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			{
 				std::string cond = line.substr(cb + 1, ce - cb - 1);
 
-				size_t cond_smaller = cond.find("smaller(");
-				if (cond_smaller != std::string::npos)
+				// The condition string 'cond' may contain multiple conditions separated by ';'
+				// e.g. "larger(rank,6);smaller(canCopy,1)"
+				size_t cstart = 0;
+				while (cstart < cond.size())
 				{
-					size_t pb = cond.find('(');
-					size_t pe = cond.find(')');
-					if (pb != std::string::npos && pe != std::string::npos && pe > pb)
+					size_t csemi = cond.find(';', cstart);
+					std::string one = cond.substr(cstart, csemi == std::string::npos ? std::string::npos : csemi - cstart);
+					// trim
+					while (!one.empty() && isspace((unsigned char)one.front()))
+						one.erase(one.begin());
+					while (!one.empty() && isspace((unsigned char)one.back()))
+						one.pop_back();
+					if (!one.empty())
 					{
-						std::string insidec = cond.substr(pb + 1, pe - pb - 1);
-						size_t comma3 = insidec.find(',');
-						if (comma3 != std::string::npos)
+						size_t pb = one.find('(');
+						size_t pe = one.find(')');
+						if (pb != std::string::npos && pe != std::string::npos && pe > pb)
 						{
-							pc.cond_name = "smaller";
-							pc.cond_a = insidec.substr(0, comma3);
-							pc.cond_b = std::stoi(insidec.substr(comma3 + 1));
-							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.front()))
-								pc.cond_a.erase(pc.cond_a.begin());
-							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.back()))
-								pc.cond_a.pop_back();
-						}
-					}
-				}
+							std::string name = one.substr(0, pb);
+							std::string insidec = one.substr(pb + 1, pe - pb - 1);
+							size_t comma3 = insidec.find(',');
+							if (comma3 != std::string::npos)
+							{
+								PageCommand::Condition cond_struct;
+								// trim name
+								while (!name.empty() && isspace((unsigned char)name.front()))
+									name.erase(name.begin());
+								while (!name.empty() && isspace((unsigned char)name.back()))
+									name.pop_back();
+								cond_struct.cond_name = name;
 
-				size_t cond_larger = cond.find("larger(");
-				if (cond_larger != std::string::npos)
-				{
-					size_t pb = cond.find('(');
-					size_t pe = cond.find(')');
-					if (pb != std::string::npos && pe != std::string::npos && pe > pb)
-					{
-						std::string insidec = cond.substr(pb + 1, pe - pb - 1);
-						size_t comma3 = insidec.find(',');
-						if (comma3 != std::string::npos)
-						{
-							pc.cond_name = "larger";
-							pc.cond_a = insidec.substr(0, comma3);
-							pc.cond_b = std::stoi(insidec.substr(comma3 + 1));
-							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.front()))
-								pc.cond_a.erase(pc.cond_a.begin());
-							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.back()))
-								pc.cond_a.pop_back();
+								cond_struct.cond_a = insidec.substr(0, comma3);
+								cond_struct.cond_b = std::stoi(insidec.substr(comma3 + 1));
+
+								// trim cond_a
+								while (!cond_struct.cond_a.empty() && isspace((unsigned char)cond_struct.cond_a.front()))
+									cond_struct.cond_a.erase(cond_struct.cond_a.begin());
+								while (!cond_struct.cond_a.empty() && isspace((unsigned char)cond_struct.cond_a.back()))
+									cond_struct.cond_a.pop_back();
+
+								pc.conditions.push_back(cond_struct);
+							}
 						}
 					}
+					if (csemi == std::string::npos)
+						break;
+					cstart = csemi + 1;
 				}
 
 				// find : then { ... }
@@ -399,9 +404,9 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 					}
 				}
 			}
-			current_page.running_commands.push_back(pc);
-			printf("pushed to running_commands: IF command: cond_name:%s, cond_a:%s, cond_b:%d, subcommands size:%zu\n",
-				   pc.cond_name.c_str(), pc.cond_a.c_str(), pc.cond_b, pc.subcommands.size());
+	     current_page.running_commands.push_back(pc);
+	     printf("pushed to running_commands: IF command: conditions:%zu, subcommands size:%zu\n",
+		     pc.conditions.size(), pc.subcommands.size());
 		}
 	}
 	// Add the last page
@@ -660,7 +665,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 
 	constexpr float title_margin_top = margin_top + H * 2.0f;
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0f);
-	draw_shaped_text("You are at " + current_page.title, anchor, 1.6f * X, 1.6f * Y, glm::u8vec4(255, 255, 255, 255),
+	draw_shaped_text("You are at: " + current_page.title, anchor, 1.6f * X, 1.6f * Y, glm::u8vec4(255, 255, 255, 255),
 					 world_to_clip, *ft, *hb);
 
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top - line_spacing, 0.0f);
@@ -766,28 +771,46 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 	}
 	else if (cmd.type == PageCommand::IF)
 	{
-		// evaluate condition
-		bool cond = false;
-		if (cmd.cond_name == "smaller" || cmd.cond_name == "larger")
+		// Evaluate one or more conditions (AND semantics): all must be true to run subcommands
+		bool cond_overall = true;
+
+		if (!cmd.conditions.empty())
 		{
-			int aval = 0;
-			// cond_a can be an integer literal or an object name
-			bool is_number = !cmd.cond_a.empty() && (isdigit((unsigned char)cmd.cond_a[0]) || cmd.cond_a[0] == '-');
-			if (is_number)
-				aval = std::stoi(cmd.cond_a);
-			else
+			for (const auto &c : cmd.conditions)
 			{
-				auto it = objects.find(cmd.cond_a);
-				if (it != objects.end())
-					aval = it->second;
+				bool cond = false;
+				int aval = 0;
+				// cond_a can be an integer literal or an object name
+				bool is_number = !c.cond_a.empty() && (isdigit((unsigned char)c.cond_a[0]) || c.cond_a[0] == '-');
+				if (is_number)
+					aval = std::stoi(c.cond_a);
+				else
+				{
+					auto it = objects.find(c.cond_a);
+					if (it != objects.end())
+						aval = it->second;
+				}
+				if (c.cond_name == "smaller")
+					cond = (aval < c.cond_b);
+				else if (c.cond_name == "larger")
+					cond = (aval > c.cond_b);
+
+				printf("IF %s(%s,%d) => %s\n", c.cond_name.c_str(), c.cond_a.c_str(), c.cond_b, cond ? "true" : "false");
+
+				if (!cond)
+				{
+					cond_overall = false;
+					break;
+				}
 			}
-			if (cmd.cond_name == "smaller")
-				cond = (aval < cmd.cond_b);
-			else if (cmd.cond_name == "larger")
-				cond = (aval > cmd.cond_b);
 		}
-		printf("IF %s(%s,%d) => %s\n", cmd.cond_name.c_str(), cmd.cond_a.c_str(), cmd.cond_b, cond ? "true" : "false");
-		if (cond)
+		else
+		{
+			// Backwards compatibility: no conditions vector present (shouldn't happen with new parser)
+			cond_overall = false;
+		}
+
+		if (cond_overall)
 		{
 			// push subcommands to front in order
 			for (auto &subcmd : cmd.subcommands)
