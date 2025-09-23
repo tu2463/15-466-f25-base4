@@ -5,7 +5,7 @@ get(deskmate, 10)
 
 Page: Classroom
 ID: 0
-Text: You’re the 12th out of 12 in class. Only the top 6 survive the exam to high school.
+Text: You’re the 12th out of 12 in class. Only the top 6 can survive the exam and get into high school.
 Text: Studying won’t save you now… but you’ve got $1000. Time to spend it wisely.
 Text:  
 Option[1,{to(1)}]: Student 1 (press 1)
