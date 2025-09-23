@@ -7,12 +7,18 @@
 // Simple command model for page options. Each option may carry zero or more commands
 // that will be executed in order when the option is selected.
 struct PageCommand {
-    enum Type { TO, GET } type;
+    enum Type { TO, GET, IF } type;
     // for TO:
     int to_id = 0;
     // for GET:
     std::string obj_name;
     int amount = 0;
+    // for IF:
+    // condition: currently only supports smaller(name, value) and larger(name, value)
+    std::string cond_name; // e.g., "smaller"
+    std::string cond_a; // first arg (object name or number)
+    int cond_b = 0; // second arg (number)
+    std::vector<PageCommand> subcommands;
 };
 
 struct PageOption {
@@ -22,9 +28,11 @@ struct PageOption {
 };
 
 struct Page {
+    int id = 0;
     std::string title;
     std::string description;
     std::vector<PageOption> options; // structured options
     std::vector<std::string> texts;
-    int id = 0;
+    std::vector<PageCommand> running_commands; // commands that run automatically when the page is entered (in order)
+    
 };

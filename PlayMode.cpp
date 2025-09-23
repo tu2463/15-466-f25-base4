@@ -24,7 +24,7 @@
 // FontFT font(data_path("SUSEMono-VariableFont_wght.ttf"), 30); // font and size
 // TextHB textHB;
 
-std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string,int> &objects_out, int &start_page)
+std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std::string, int> &objects_out, int &start_page)
 {
 	std::vector<Page> pages;
 	std::ifstream file(filename);
@@ -46,67 +46,65 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			continue;
 		}
 
-		// Object declaration lines: "Object: name"
-		if (line.find("Object:") == 0) {
-			std::string obj = line.substr(7);
-			// trim whitespace
-			while (!obj.empty() && isspace((unsigned char)obj.front())) obj.erase(obj.begin());
-			while (!obj.empty() && isspace((unsigned char)obj.back())) obj.pop_back();
-			if (!obj.empty()) objects_out[obj] = 0; // declare with default 0
-			continue;
-		}
-
 		// Top-level get(...) and to(...) commands executed at parse-time
-		if (line.find("get(") == 0) {
+		if (line.find("get(") == 0)
+		{
 			// parse get(name,amount)
 			size_t b = line.find('(');
 			size_t e = line.find(')');
-			if (b!=std::string::npos && e!=std::string::npos && e>b) {
-				std::string inside = line.substr(b+1, e-b-1);
+			if (b != std::string::npos && e != std::string::npos && e > b)
+			{
+				std::string inside = line.substr(b + 1, e - b - 1);
 				size_t comma = inside.find(',');
-				if (comma!=std::string::npos) {
+				if (comma != std::string::npos)
+				{
 					std::string name = inside.substr(0, comma);
-					std::string amount = inside.substr(comma+1);
+					std::string amount = inside.substr(comma + 1);
 					// trim
-					while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
-					while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
-					while (!amount.empty() && isspace((unsigned char)amount.front())) amount.erase(amount.begin());
-					while (!amount.empty() && isspace((unsigned char)amount.back())) amount.pop_back();
-					if (objects_out.find(name) == objects_out.end()) objects_out[name] = 0;
+					while (!name.empty() && isspace((unsigned char)name.front()))
+						name.erase(name.begin());
+					while (!name.empty() && isspace((unsigned char)name.back()))
+						name.pop_back();
+					while (!amount.empty() && isspace((unsigned char)amount.front()))
+						amount.erase(amount.begin());
+					while (!amount.empty() && isspace((unsigned char)amount.back()))
+						amount.pop_back();
+					if (objects_out.find(name) == objects_out.end())
+						objects_out[name] = 0;
 					objects_out[name] += std::stoi(amount);
 				}
 			}
 			continue;
 		}
-		if (line.find("to(") == 0) {
+		if (line.find("to(") == 0)
+		{
 			// parse to(id)
 			size_t b = line.find('(');
 			size_t e = line.find(')');
-			if (b!=std::string::npos && e!=std::string::npos && e>b) {
-				start_page = std::stoi(line.substr(b+1, e-b-1));
+			if (b != std::string::npos && e != std::string::npos && e > b)
+			{
+				start_page = std::stoi(line.substr(b + 1, e - b - 1));
 			}
 			continue;
 		}
 
-		// If line starts with "Page:", it's a new page
 		if (line.find("Page:") == 0)
 		{
-			if (!current_page.title.empty())
+			if (!current_page.title.empty()) // new page
 			{
 				printf("last page title:%s, id:%d, description:%s, options size:%zu\n",
-				current_page.title.c_str(), current_page.id, current_page.description.c_str(),
-				current_page.options.size());
+					   current_page.title.c_str(), current_page.id, current_page.description.c_str(),
+					   current_page.options.size());
 
 				pages.push_back(current_page); // Push the previous page
 			}
 			current_page = Page();
-			current_page.title = line.substr(6); // Extract page name
+			current_page.title = line.substr(6);
 		}
 		else if (line.find("ID:") == 0)
 		{
 			current_page.id = std::stoi(line.substr(4));
 		}
-		// If line starts with "Description:", it's the description for the current page
 		else if (line.find("Description:") == 0)
 		{
 			current_page.description = line.substr(13);
@@ -114,23 +112,22 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 		else if (line.find("Option") == 0)
 		{
 			// parse Option[K,{cmd1;cmd2}]: Label
-			// find '[' and ']'
 			size_t p1 = line.find('[');
 			size_t p2 = line.find(']');
 			std::string key;
 			std::string cmd_block;
 			if (p1 != std::string::npos && p2 != std::string::npos && p2 > p1)
 			{
-				// extract between parentheses
 				std::string inside = line.substr(p1 + 1, p2 - p1 - 1);
-				// inside may be like "1,{to(1)}" or "G,{to(12)}"
 				size_t comma = inside.find(',');
 				if (comma != std::string::npos)
 				{
 					key = inside.substr(0, comma);
 					// trim
-					while (!key.empty() && isspace((unsigned char)key.front())) key.erase(key.begin());
-					while (!key.empty() && isspace((unsigned char)key.back())) key.pop_back();
+					while (!key.empty() && isspace((unsigned char)key.front()))
+						key.erase(key.begin());
+					while (!key.empty() && isspace((unsigned char)key.back()))
+						key.pop_back();
 					cmd_block = inside.substr(comma + 1);
 				}
 				else
@@ -138,13 +135,15 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 					key = inside;
 				}
 			}
+
 			// label text after "): " or after "):"
 			std::string label;
 			size_t colon = line.find(":", p2);
 			if (colon != std::string::npos)
 			{
 				label = line.substr(colon + 1);
-				while (!label.empty() && isspace((unsigned char)label.front())) label.erase(label.begin());
+				while (!label.empty() && isspace((unsigned char)label.front()))
+					label.erase(label.begin());
 			}
 
 			PageOption opt;
@@ -152,44 +151,59 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 			opt.text = label;
 
 			// parse cmd_block of form {cmd1;cmd2}
-			if (!cmd_block.empty()) {
-				// strip braces if present
-				if (cmd_block.front() == '{') cmd_block.erase(cmd_block.begin());
-				if (!cmd_block.empty() && cmd_block.back() == '}') cmd_block.pop_back();
+			if (!cmd_block.empty())
+			{
+				if (cmd_block.front() == '{')
+					cmd_block.erase(cmd_block.begin());
+				if (!cmd_block.empty() && cmd_block.back() == '}')
+					cmd_block.pop_back();
 
-				// split by ';'
 				size_t start = 0;
-				while (start < cmd_block.size()) {
+				while (start < cmd_block.size())
+				{
 					size_t semi = cmd_block.find(';', start);
 					std::string cmd = cmd_block.substr(start, semi == std::string::npos ? std::string::npos : semi - start);
 					// trim
-					while (!cmd.empty() && isspace((unsigned char)cmd.front())) cmd.erase(cmd.begin());
-					while (!cmd.empty() && isspace((unsigned char)cmd.back())) cmd.pop_back();
-					if (!cmd.empty()) {
+					while (!cmd.empty() && isspace((unsigned char)cmd.front()))
+						cmd.erase(cmd.begin());
+					while (!cmd.empty() && isspace((unsigned char)cmd.back()))
+						cmd.pop_back();
+					if (!cmd.empty())
+					{
 						PageCommand pc;
-						printf("  cmd: %s, cmd_block: %s\n", cmd.c_str(), cmd_block.c_str());
-						if (cmd.find("to(") == 0) {
+						// printf("  cmd: %s, cmd_block: %s\n", cmd.c_str(), cmd_block.c_str());
+						if (cmd.find("to(") == 0)
+						{
 							pc.type = PageCommand::TO;
 							size_t b = cmd.find('(');
 							size_t e = cmd.find(')');
-							if (b!=std::string::npos && e!=std::string::npos && e>b) {
-								pc.to_id = std::stoi(cmd.substr(b+1, e-b-1));
+							if (b != std::string::npos && e != std::string::npos && e > b)
+							{
+								pc.to_id = std::stoi(cmd.substr(b + 1, e - b - 1));
 							}
-						} else if (cmd.find("get(") == 0) {
+						}
+						else if (cmd.find("get(") == 0)
+						{
 							pc.type = PageCommand::GET;
 							size_t b = cmd.find('(');
 							size_t e = cmd.find(')');
-							if (b!=std::string::npos && e!=std::string::npos && e>b) {
-								std::string inside = cmd.substr(b+1, e-b-1);
-								size_t comma2 = inside.find(',');
-								if (comma2!=std::string::npos) {
-									std::string name = inside.substr(0, comma2);
-									std::string amount = inside.substr(comma2+1);
+							if (b != std::string::npos && e != std::string::npos && e > b)
+							{
+								std::string inside2 = cmd.substr(b + 1, e - b - 1);
+								size_t comma2 = inside2.find(',');
+								if (comma2 != std::string::npos)
+								{
+									std::string name = inside2.substr(0, comma2);
+									std::string amount = inside2.substr(comma2 + 1);
 									// trim
-									while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
-									while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
-									while (!amount.empty() && isspace((unsigned char)amount.front())) amount.erase(amount.begin());
-									while (!amount.empty() && isspace((unsigned char)amount.back())) amount.pop_back();
+									while (!name.empty() && isspace((unsigned char)name.front()))
+										name.erase(name.begin());
+									while (!name.empty() && isspace((unsigned char)name.back()))
+										name.pop_back();
+									while (!amount.empty() && isspace((unsigned char)amount.front()))
+										amount.erase(amount.begin());
+									while (!amount.empty() && isspace((unsigned char)amount.back()))
+										amount.pop_back();
 									pc.obj_name = name;
 									pc.amount = std::stoi(amount);
 								}
@@ -197,11 +211,11 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 						}
 						opt.commands.push_back(pc);
 					}
-					if (semi==std::string::npos) break;
+					if (semi == std::string::npos)
+						break;
 					start = semi + 1;
 				}
 			}
-
 			current_page.options.push_back(opt);
 			current_page.texts.push_back(label); // An option is also a text to render
 		}
@@ -209,8 +223,119 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 		{
 			current_page.texts.push_back(line.substr(6));
 		}
-	}
+		else if (line.find("If[") == 0)
+		{
+			PageCommand pc;
+			pc.type = PageCommand::IF;
+			size_t cb = line.find('[');
+			size_t ce = line.find(']');
+			if (cb != std::string::npos && ce != std::string::npos && ce > cb)
+			{
+				std::string cond = line.substr(cb + 1, ce - cb - 1);
 
+				size_t cond_smaller = cond.find("smaller(");
+				if (cond_smaller != std::string::npos)
+				{
+					size_t pb = cond.find('(');
+					size_t pe = cond.find(')');
+					if (pb != std::string::npos && pe != std::string::npos && pe > pb)
+					{
+						std::string insidec = cond.substr(pb + 1, pe - pb - 1);
+						size_t comma3 = insidec.find(',');
+						if (comma3 != std::string::npos)
+						{
+							pc.cond_name = "smaller";
+							pc.cond_a = insidec.substr(0, comma3);
+							pc.cond_b = std::stoi(insidec.substr(comma3 + 1));
+							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.front()))
+								pc.cond_a.erase(pc.cond_a.begin());
+							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.back()))
+								pc.cond_a.pop_back();
+						}
+					}
+				}
+
+				size_t cond_larger = cond.find("larger(");
+				if (cond_larger != std::string::npos)
+				{
+					size_t pb = cond.find('(');
+					size_t pe = cond.find(')');
+					if (pb != std::string::npos && pe != std::string::npos && pe > pb)
+					{
+						std::string insidec = cond.substr(pb + 1, pe - pb - 1);
+						size_t comma3 = insidec.find(',');
+						if (comma3 != std::string::npos)
+						{
+							pc.cond_name = "larger";
+							pc.cond_a = insidec.substr(0, comma3);
+							pc.cond_b = std::stoi(insidec.substr(comma3 + 1));
+							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.front()))
+								pc.cond_a.erase(pc.cond_a.begin());
+							while (!pc.cond_a.empty() && isspace((unsigned char)pc.cond_a.back()))
+								pc.cond_a.pop_back();
+						}
+					}
+				}
+
+				// find : then { ... }
+				size_t colon2 = line.find(':');
+				if (colon2 != std::string::npos)
+				{
+					size_t b2 = line.find('{', colon2);
+					size_t e2 = line.find('}', colon2);
+					if (b2 != std::string::npos && e2 != std::string::npos && e2 > b2)
+					{
+						std::string sub = line.substr(b2 + 1, e2 - b2 - 1);
+						// split sub by
+						size_t sstart = 0;
+						while (sstart < sub.size())
+						{
+							size_t ssemi = sub.find(';', sstart);
+							std::string scmd = sub.substr(sstart, ssemi == std::string::npos ? std::string::npos : ssemi - sstart);
+							while (!scmd.empty() && isspace((unsigned char)scmd.front()))
+								scmd.erase(scmd.begin());
+							while (!scmd.empty() && isspace((unsigned char)scmd.back()))
+								scmd.pop_back();
+							if (!scmd.empty())
+							{
+								PageCommand subc;
+								if (scmd.find("to(") == 0)
+								{
+									subc.type = PageCommand::TO;
+									size_t bb = scmd.find('('), ee = scmd.find(')');
+									if (bb != std::string::npos && ee != std::string::npos)
+										subc.to_id = std::stoi(scmd.substr(bb + 1, ee - bb - 1));
+								}
+								else if (scmd.find("get(") == 0)
+								{
+									subc.type = PageCommand::GET;
+									size_t bb = scmd.find('('), ee = scmd.find(')');
+									if (bb != std::string::npos && ee != std::string::npos)
+									{
+										std::string inside3 = scmd.substr(bb + 1, ee - bb - 1);
+										size_t comma4 = inside3.find(',');
+										if (comma4 != std::string::npos)
+										{
+											subc.obj_name = inside3.substr(0, comma4);
+											subc.amount = std::stoi(inside3.substr(comma4 + 1));
+										}
+									}
+								}
+
+								pc.subcommands.push_back(subc);
+							}
+							if (ssemi == std::string::npos)
+								break;
+							sstart = ssemi + 1;
+						}
+					}
+				}
+			}
+			current_page.running_commands.push_back(pc);
+			printf("pushed to running_commands: IF command: cond_name:%s, cond_a:%s, cond_b:%d, subcommands size:%zu\n",
+				   pc.cond_name.c_str(), pc.cond_a.c_str(), pc.cond_b, pc.subcommands.size());
+		}
+	}
 	// Add the last page
 	if (!current_page.title.empty())
 	{
@@ -226,6 +351,13 @@ PlayMode::PlayMode()
 	int start_page = 0;
 	pages = loadPages(data_path("text.txt"), objects, start_page);
 	current_page_id = start_page;
+
+	for (auto &cmd : pages[current_page_id].running_commands) {
+		printf("running on start: running command type: %d\n", cmd.type);
+		execute_command(cmd);
+	}
+	// 	command_queue.push_back(onc);
+	// execute_command_sequence({});
 }
 
 PlayMode::~PlayMode()
@@ -239,11 +371,16 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 		Page &page = pages[current_page_id];
 		for (auto &opt : page.options)
 		{
-			printf("option key[0]: %c, evt.key.key: %c\n", opt.key.empty() ? '?' : opt.key[0], (char)evt.key.key);
+			// printf("option key[0]: %c, evt.key.key: %c\n", opt.key.empty() ? '?' : opt.key[0], (char)evt.key.key);
 			if (!opt.key.empty() && opt.key[0] == (char)evt.key.key)
 			{
+				// start executing this option's command sequence
+				// push commands into the queue in-order
 				for (auto &cmd : opt.commands)
+					// 	command_queue.push_back(cmd);
+					// run sequence until it blocks on a wait'
 					execute_command(cmd);
+				// execute_command_sequence({});
 			}
 		}
 	}
@@ -252,11 +389,7 @@ bool PlayMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size)
 
 void PlayMode::update(float elapsed)
 {
-	// // reset button press counters:
-	// left.downs = 0;
-	// right.downs = 0;
-	// up.downs = 0;
-	// down.downs = 0;
+	// no-op: wait() removed, nothing to resume
 }
 
 void PlayMode::draw(glm::uvec2 const &drawable_size)
@@ -283,7 +416,8 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	// 	   current_page.options.size());
 
 	constexpr float H = 0.05f;
-	constexpr float H_title = H * 1.6f;;
+	constexpr float H_title = H * 1.6f;
+	;
 	constexpr float H_description = H * 0.8f;
 	constexpr float H_header = H;
 	constexpr float line_spacing = H * 1.5f;
@@ -292,10 +426,14 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 
 	int money_amount = 0;
 	int rank_amount = 12;
-	auto it_m = objects.find("money"); if (it_m != objects.end()) money_amount = it_m->second;
-	auto it_r = objects.find("rank"); if (it_r != objects.end()) rank_amount = it_r->second;
+	auto it_m = objects.find("money");
+	if (it_m != objects.end())
+		money_amount = it_m->second;
+	auto it_r = objects.find("rank");
+	if (it_r != objects.end())
+		rank_amount = it_r->second;
 	lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
-		glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
+					glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
 
 	constexpr float title_margin_top = margin_top + H * 3.0f;
 	lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
@@ -316,26 +454,45 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 // 	return lower_leg->make_world_from_local() * glm::vec4(-1.26137f, -11.861f, 0.0f, 1.0f);
 // }
 
-bool PlayMode::inClassroom() const {
-    return current_page_id == 0;
+bool PlayMode::inClassroom() const
+{
+	return current_page_id == 0;
 }
 
-void PlayMode::execute_command(const PageCommand &cmd) {
-	if (cmd.type == PageCommand::TO) {
+bool PlayMode::execute_command(const PageCommand &cmd)
+{
+	if (cmd.type == PageCommand::TO)
+	{
 		current_page_id = cmd.to_id;
 		printf("to(%d) -> index %d\n", cmd.to_id, current_page_id);
-	} else if (cmd.type == PageCommand::GET) {
+		// clear any queued commands (so IFs that triggered a to() stop other IFs)
+		// command_queue.clear();
+		// // when entering a page, run its running_commands (push to queue and execute)
+		// for (auto &onc : pages[current_page_id].running_commands)
+		// 	command_queue.push_back(onc);
+		// execute_command_sequence({});
+		for (auto &cmd : pages[current_page_id].running_commands) {
+			printf("running on to(): running command type: %d\n", cmd.type);
+			if (execute_command(cmd)) break;
+		}
+	}
+	else if (cmd.type == PageCommand::GET)
+	{
 		// if object name starts with "deskmate", remove any existing deskmate the player has
-		if (cmd.obj_name.rfind("deskmate", 0) == 0) {
+		if (cmd.obj_name.rfind("deskmate", 0) == 0)
+		{
 			// find any existing deskmate key and clear it
 			std::string existing;
-			for (auto &p : objects) {
-				if (p.first.rfind("deskmate", 0) == 0 && p.second != 0) {
+			for (auto &p : objects)
+			{
+				if (p.first.rfind("deskmate", 0) == 0 && p.second != 0)
+				{
 					existing = p.first;
 					break;
 				}
 			}
-			if (!existing.empty()) {
+			if (!existing.empty())
+			{
 				// remove the old deskmate
 				objects[existing] = 0;
 				printf("replaced existing %s\n", existing.c_str());
@@ -343,19 +500,86 @@ void PlayMode::execute_command(const PageCommand &cmd) {
 		}
 
 		// ensure object exists
-		if (objects.find(cmd.obj_name) == objects.end()) objects[cmd.obj_name] = 0;
+		if (objects.find(cmd.obj_name) == objects.end())
+			objects[cmd.obj_name] = 0;
 		objects[cmd.obj_name] += cmd.amount;
 
-		if (objects["money"] < 0) {
+		if (objects["money"] < 0)
+		{
 			current_page_id = 14; // game failure
 		}
 
-		objects[cmd.obj_name] = std::max(0, objects[cmd.obj_name]); // clamp to 0 minimum
+		if (objects["rank"] <= 0)
+		{
+			objects["rank"] = 1;
+		}
+
 		printf("get(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
 		printf("objects now:");
-		for (auto &p : objects) {
+		for (auto &p : objects)
+		{
 			printf(" %s=%d", p.first.c_str(), p.second);
 		}
 		printf("\n");
 	}
+	else if (cmd.type == PageCommand::IF)
+	{
+		// evaluate condition
+		bool cond = false;
+		if (cmd.cond_name == "smaller" || cmd.cond_name == "larger")
+		{
+			int aval = 0;
+			// cond_a can be an integer literal or an object name
+			bool is_number = !cmd.cond_a.empty() && (isdigit((unsigned char)cmd.cond_a[0]) || cmd.cond_a[0] == '-');
+			if (is_number)
+				aval = std::stoi(cmd.cond_a);
+			else
+			{
+				auto it = objects.find(cmd.cond_a);
+				if (it != objects.end())
+					aval = it->second;
+			}
+			if (cmd.cond_name == "smaller")
+				cond = (aval < cmd.cond_b);
+			else if (cmd.cond_name == "larger")
+				cond = (aval > cmd.cond_b);
+		}
+		printf("IF %s(%s,%d) => %s\n", cmd.cond_name.c_str(), cmd.cond_a.c_str(), cmd.cond_b, cond ? "true" : "false");
+		if (cond)
+		{
+			// push subcommands to front in order
+			for (auto &subcmd : cmd.subcommands) {
+				printf("  subcommand type: %d\n", subcmd.type);
+				execute_command(subcmd);
+			}
+			return true;
+
+			// command_queue.push_front(sc);
+		}
+	}
+	return false;
 }
+
+// bool PlayMode::execute_command_sequence(const std::vector<PageCommand> &cmds)
+// {
+// 	// if cmds provided, push them first
+// 	if (!cmds.empty())
+// 	{
+// 		for (auto &c : cmds)
+// 			command_queue.push_back(c);
+// 	}
+
+// 	while (!command_queue.empty())
+// 	{
+// 		PageCommand cmd = command_queue.front();
+// 		command_queue.pop_front();
+
+// 		else
+// 		{
+// 			// TO and GET are executed immediately
+// 			execute_command(cmd);
+// 		}
+// 	}
+
+// 	return false;
+// }

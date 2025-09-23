@@ -51,7 +51,14 @@ struct PlayMode : Mode {
 	std::unordered_map<std::string,int> objects;
 
 	// execute a parsed page command
-	void execute_command(const PageCommand &cmd);
+	bool execute_command(const PageCommand &cmd);
+
+	// execute a sequence of commands
+	// bool execute_command_sequence(const std::vector<PageCommand> &cmds);
+
+	// queued command sequence state (commands being executed stepwise)
+	std::deque<PageCommand> command_queue;
+
 
 	//input tracking:
 	struct Button {
