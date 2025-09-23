@@ -7,7 +7,7 @@
 // Simple command model for page options. Each option may carry zero or more commands
 // that will be executed in order when the option is selected.
 struct PageCommand {
-    enum Type { TO, GET, IF } type;
+    enum Type { TO, GET, SET, IF } type;
     // for TO:
     int to_id = 0;
     // for GET:

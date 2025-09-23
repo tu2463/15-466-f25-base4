@@ -67,6 +67,33 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 					objects_out[name] += std::stoi(amount);
 				}
 			}
+			else if (line.find("set(") == 0)
+			{
+				// parse set(name,amount) -- assign directly
+				size_t b = line.find('(');
+				size_t e = line.find(')');
+				if (b != std::string::npos && e != std::string::npos && e > b)
+				{
+					std::string inside = line.substr(b + 1, e - b - 1);
+					size_t comma = inside.find(',');
+					if (comma != std::string::npos)
+					{
+						std::string name = inside.substr(0, comma);
+						std::string amount = inside.substr(comma + 1);
+						// trim
+						while (!name.empty() && isspace((unsigned char)name.front()))
+							name.erase(name.begin());
+						while (!name.empty() && isspace((unsigned char)name.back()))
+							name.pop_back();
+						while (!amount.empty() && isspace((unsigned char)amount.front()))
+							amount.erase(amount.begin());
+						while (!amount.empty() && isspace((unsigned char)amount.back()))
+							amount.pop_back();
+						objects_out[name] = std::stoi(amount);
+					}
+				}
+				continue;
+			}
 			continue;
 		}
 		if (line.find("to(") == 0)
@@ -164,7 +191,7 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 					if (!cmd.empty())
 					{
 						PageCommand pc;
-						// printf("  cmd: %s, cmd_block: %s\n", cmd.c_str(), cmd_block.c_str());
+						printf("  cmd: %s, cmd_block: %s\n", cmd.c_str(), cmd_block.c_str());
 						if (cmd.find("to(") == 0)
 						{
 							pc.type = PageCommand::TO;
@@ -177,6 +204,7 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 						}
 						else if (cmd.find("get(") == 0)
 						{
+							printf("parsing get command: %s\n", cmd.c_str());
 							pc.type = PageCommand::GET;
 							size_t b = cmd.find('(');
 							size_t e = cmd.find(')');
@@ -201,6 +229,38 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 									pc.amount = std::stoi(amount);
 								}
 							}
+						}
+						else if (cmd.find("set(") == 0)
+						{
+							printf("parsing set command: %s\n", cmd.c_str());
+							pc.type = PageCommand::SET;
+							size_t b = cmd.find('(');
+							size_t e = cmd.find(')');
+							if (b != std::string::npos && e != std::string::npos && e > b)
+							{
+								std::string inside2 = cmd.substr(b + 1, e - b - 1);
+								size_t comma2 = inside2.find(',');
+								if (comma2 != std::string::npos)
+								{
+									std::string name = inside2.substr(0, comma2);
+									std::string amount = inside2.substr(comma2 + 1);
+									// trim
+									while (!name.empty() && isspace((unsigned char)name.front()))
+										name.erase(name.begin());
+									while (!name.empty() && isspace((unsigned char)name.back()))
+										name.pop_back();
+									while (!amount.empty() && isspace((unsigned char)amount.front()))
+										amount.erase(amount.begin());
+									while (!amount.empty() && isspace((unsigned char)amount.back()))
+										amount.pop_back();
+									pc.obj_name = name;
+									pc.amount = std::stoi(amount);
+								}
+							}
+						}
+						else
+						{
+							printf("Unrecognized command: %s\n", cmd.c_str());
 						}
 						opt.commands.push_back(pc);
 					}
@@ -314,6 +374,21 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 										}
 									}
 								}
+								else if (scmd.find("set(") == 0)
+								{
+									subc.type = PageCommand::SET;
+									size_t bb = scmd.find('('), ee = scmd.find(')');
+									if (bb != std::string::npos && ee != std::string::npos)
+									{
+										std::string inside3 = scmd.substr(bb + 1, ee - bb - 1);
+										size_t comma4 = inside3.find(',');
+										if (comma4 != std::string::npos)
+										{
+											subc.obj_name = inside3.substr(0, comma4);
+											subc.amount = std::stoi(inside3.substr(comma4 + 1));
+										}
+									}
+								}
 
 								pc.subcommands.push_back(subc);
 							}
@@ -338,13 +413,14 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 	return pages;
 }
 
-namespace {
-    GLuint text_prog   = 0;
-    GLint  text_uColor = -1;
-    GLint  text_uTex   = -1;
-    GLuint text_vao    = 0;
-    GLuint text_vbo    = 0;
-	GLint  text_uClip  = -1;
+namespace
+{
+	GLuint text_prog = 0;
+	GLint text_uColor = -1;
+	GLint text_uTex = -1;
+	GLuint text_vao = 0;
+	GLuint text_vbo = 0;
+	GLint text_uClip = -1;
 	static float g_tracking_px = -1.0f; // tweak this (in pixels). Negative tightens spacing.
 }
 
@@ -354,7 +430,8 @@ PlayMode::PlayMode()
 	pages = loadPages(data_path("text.txt"), objects, start_page);
 	current_page_id = start_page;
 
-	for (auto &cmd : pages[current_page_id].running_commands) {
+	for (auto &cmd : pages[current_page_id].running_commands)
+	{
 		printf("running on start: running command type: %d\n", cmd.type);
 		execute_command(cmd);
 	}
@@ -363,7 +440,7 @@ PlayMode::PlayMode()
 	hb = std::make_unique<TextHB>(ft->get_ft_face());
 
 	// ---------- simple text shader (pos.xy in NDC, uv.xy) ----------
-	const char* vs = R"GLSL(
+	const char *vs = R"GLSL(
 #version 330 core
 layout(location=0) in vec2 aPos;   // WORLD space (x,y); z=0, w=1
 layout(location=1) in vec2 aUV;
@@ -374,7 +451,7 @@ void main(){
   gl_Position = uClip * vec4(aPos, 0.0, 1.0);
 }
 )GLSL";
-const char* fs = R"GLSL(
+	const char *fs = R"GLSL(
 #version 330 core
 in vec2 vUV;
 out vec4 FragColor;
@@ -390,8 +467,8 @@ void main(){
 
 	glUseProgram(text_prog);
 	text_uColor = glGetUniformLocation(text_prog, "uColor");
-	text_uTex   = glGetUniformLocation(text_prog, "uTex");
-	text_uClip  = glGetUniformLocation(text_prog, "uClip");  // <-- NEW
+	text_uTex = glGetUniformLocation(text_prog, "uTex");
+	text_uClip = glGetUniformLocation(text_prog, "uClip"); // <-- NEW
 	glUniform1i(text_uTex, 0);
 	glUseProgram(0);
 
@@ -411,77 +488,78 @@ void main(){
 }
 
 static void draw_shaped_text(
-    const std::string& s,
-    glm::vec3 const& anchor_in,
-    glm::vec3 const& x,          // world basis for text x-axis
-    glm::vec3 const& y,          // world basis for text y-axis
-    glm::u8vec4 const& color,
-    glm::mat4 const& world_to_clip,
-    FontFT &font, TextHB &shaper
-){
-    if (s.empty()) return;
+	const std::string &s,
+	glm::vec3 const &anchor_in,
+	glm::vec3 const &x, // world basis for text x-axis
+	glm::vec3 const &y, // world basis for text y-axis
+	glm::u8vec4 const &color,
+	glm::mat4 const &world_to_clip,
+	FontFT &font, TextHB &shaper)
+{
+	if (s.empty())
+		return;
 
-    auto run = shaper.shape(s);
-    if (run.infos.empty()) return;
+	auto run = shaper.shape(s);
+	if (run.infos.empty())
+		return;
 
-    // convert FreeType pixels to world units using the magnitudes of x and y:
-    float font_px = float(font.pixel_size());
-    glm::vec3 per_px_x = x / font_px;
-    glm::vec3 per_px_y = y / font_px;
+	// convert FreeType pixels to world units using the magnitudes of x and y:
+	float font_px = float(font.pixel_size());
+	glm::vec3 per_px_x = x / font_px;
+	glm::vec3 per_px_y = y / font_px;
 
-    // set program + uniforms:
-    glUseProgram(text_prog);
-    glUniform3f(text_uColor, color.r/255.0f, color.g/255.0f, color.b/255.0f);
-    glUniformMatrix4fv(text_uClip, 1, GL_FALSE, glm::value_ptr(world_to_clip));
-    glActiveTexture(GL_TEXTURE0);
+	// set program + uniforms:
+	glUseProgram(text_prog);
+	glUniform3f(text_uColor, color.r / 255.0f, color.g / 255.0f, color.b / 255.0f);
+	glUniformMatrix4fv(text_uClip, 1, GL_FALSE, glm::value_ptr(world_to_clip));
+	glActiveTexture(GL_TEXTURE0);
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    glm::vec3 pen = anchor_in;
-    for (size_t i=0; i<run.infos.size(); ++i) {
-        FT_UInt gi = run.infos[i].codepoint;
-        auto const &pos = run.poss[i];
+	glm::vec3 pen = anchor_in;
+	for (size_t i = 0; i < run.infos.size(); ++i)
+	{
+		FT_UInt gi = run.infos[i].codepoint;
+		auto const &pos = run.poss[i];
 
-        float x_off = float(pos.x_offset)  / 64.0f;
-        float y_off = float(pos.y_offset)  / 64.0f;
-        float x_adv = float(pos.x_advance) / 64.0f;
-        float y_adv = float(pos.y_advance) / 64.0f;
+		float x_off = float(pos.x_offset) / 64.0f;
+		float y_off = float(pos.y_offset) / 64.0f;
+		float x_adv = float(pos.x_advance) / 64.0f;
+		float y_adv = float(pos.y_advance) / 64.0f;
 
-        auto const &g = font.get_glyph(gi);
+		auto const &g = font.get_glyph(gi);
 
-        // place bitmap lower-left in world:
-        glm::vec3 base = pen + per_px_x * (x_off + g.bearing.x)
-                              + per_px_y * (y_off - g.bearing.y);
+		// place bitmap lower-left in world:
+		glm::vec3 base = pen + per_px_x * (x_off + g.bearing.x) + per_px_y * (y_off - g.bearing.y);
 
-        // quad corners in WORLD space:
-        glm::vec3 p00 = base;
-        glm::vec3 p10 = base + per_px_x * float(g.size.x);
-        glm::vec3 p11 = p10  + per_px_y * float(g.size.y);
-        glm::vec3 p01 = base + per_px_y * float(g.size.y);
+		// quad corners in WORLD space:
+		glm::vec3 p00 = base;
+		glm::vec3 p10 = base + per_px_x * float(g.size.x);
+		glm::vec3 p11 = p10 + per_px_y * float(g.size.y);
+		glm::vec3 p01 = base + per_px_y * float(g.size.y);
 
-        // upload as vec2 (drop z):
-        float verts[6*4] = {
-            p00.x, p00.y, 0.0f, 1.0f,
-            p10.x, p10.y, 1.0f, 1.0f,
-            p11.x, p11.y, 1.0f, 0.0f,
-            p00.x, p00.y, 0.0f, 1.0f,
-            p11.x, p11.y, 1.0f, 0.0f,
-            p01.x, p01.y, 0.0f, 0.0f
-        };
+		// upload as vec2 (drop z):
+		float verts[6 * 4] = {
+			p00.x, p00.y, 0.0f, 1.0f,
+			p10.x, p10.y, 1.0f, 1.0f,
+			p11.x, p11.y, 1.0f, 0.0f,
+			p00.x, p00.y, 0.0f, 1.0f,
+			p11.x, p11.y, 1.0f, 0.0f,
+			p01.x, p01.y, 0.0f, 0.0f};
 
-        glBindTexture(GL_TEXTURE_2D, g.tex);
-        glBindVertexArray(text_vao);
-        glBindBuffer(GL_ARRAY_BUFFER, text_vbo);
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+		glBindTexture(GL_TEXTURE_2D, g.tex);
+		glBindVertexArray(text_vao);
+		glBindBuffer(GL_ARRAY_BUFFER, text_vbo);
+		glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
 
-        // advance pen in pixels + optional tracking:
-        pen += per_px_x * (x_adv + g_tracking_px) + per_px_y * y_adv;
-    }
+		// advance pen in pixels + optional tracking:
+		pen += per_px_x * (x_adv + g_tracking_px) + per_px_y * y_adv;
+	}
 
-    glDisable(GL_BLEND);
-    glUseProgram(0);
+	glDisable(GL_BLEND);
+	glUseProgram(0);
 }
 
 PlayMode::~PlayMode()
@@ -551,7 +629,7 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	if (it_r != objects.end())
 		rank_amount = it_r->second;
 	// lines.draw_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
-					// glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
+	// glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0), glm::vec3(H_header, 0.0f, 0.0f), glm::vec3(0.0f, H_header, 0.0f));
 
 	// constexpr float title_margin_top = margin_top + H * 3.0f;
 	// lines.draw_text("You are at: " + current_page.title, glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0), glm::vec3(H_title, 0.0f, 0.0f), glm::vec3(0.0f, H_title, 0.0f));
@@ -566,27 +644,26 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 
 	glm::vec3 anchor;
 	glm::vec3 X = glm::vec3(H, 0.0f, 0.0f);
-    glm::vec3 Y = glm::vec3(0.0f, H, 0.0f);
+	glm::vec3 Y = glm::vec3(0.0f, H, 0.0f);
 	glm::mat4 world_to_clip = glm::mat4(
-        1.0f / aspect, 0.0f, 0.0f, 0.0f,
-        0.0f,          1.0f, 0.0f, 0.0f,
-        0.0f,          0.0f, 1.0f, 0.0f,
-        0.0f,          0.0f, 0.0f, 1.0f
-    );
+		1.0f / aspect, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f);
 
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - margin_top, 0.0);
 	draw_shaped_text("Money: " + std::to_string(money_amount) + "   Expected rank: " + std::to_string(rank_amount),
-					 anchor, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,0,255),
+					 anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 0, 255),
 					 world_to_clip, *ft, *hb);
 
 	constexpr float title_margin_top = margin_top + H * 2.0f;
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top, 0.0f);
-    draw_shaped_text("You are at " + current_page.title, anchor, 1.6f*X, 1.6f*Y, glm::u8vec4(255,255,255,255),
-                     world_to_clip, *ft, *hb);
+	draw_shaped_text("You are at " + current_page.title, anchor, 1.6f * X, 1.6f * Y, glm::u8vec4(255, 255, 255, 255),
+					 world_to_clip, *ft, *hb);
 
 	anchor = glm::vec3(-aspect + margin_left, +1.0f - title_margin_top - line_spacing, 0.0f);
-    draw_shaped_text(current_page.description, anchor, 0.9f*X, 0.9f*Y, glm::u8vec4(220,220,220,255),
-                     world_to_clip, *ft, *hb);
+	draw_shaped_text(current_page.description, anchor, 0.9f * X, 0.9f * Y, glm::u8vec4(220, 220, 220, 255),
+					 world_to_clip, *ft, *hb);
 
 	// float lines_down = 0.0f;
 	constexpr float text_margin_top = title_margin_top + H * 2.0f;
@@ -594,22 +671,19 @@ void PlayMode::draw(glm::uvec2 const &drawable_size)
 	{
 		const std::string &text = current_page.texts[i];
 		anchor = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
-		draw_shaped_text(text, anchor, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
-                         world_to_clip, *ft, *hb);
-		
+		draw_shaped_text(text, anchor, 1.0f * X, 1.0f * Y, glm::u8vec4(255, 255, 255, 255),
+						 world_to_clip, *ft, *hb);
 
 		// lines.draw_text(text, glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0), glm::vec3(H, 0.0f, 0.0f), glm::vec3(0.0f, H, 0.0f));
 	}
 
+	// for (auto const& t : current_page.texts) {
+	//     glm::vec3 a = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
 
-	
-    // for (auto const& t : current_page.texts) {
-    //     glm::vec3 a = glm::vec3(-aspect + margin_left, +1.0f - text_margin_top - line_spacing * (2.0f + i), 0.0f);
-		
-    //     draw_shaped_text(t, a, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
-    //                      world_to_clip, *ft, *hb);
-    //     lines_down += 1.5f; // line spacing in "H" units
-    // }
+	//     draw_shaped_text(t, a, 1.0f*X, 1.0f*Y, glm::u8vec4(255,255,255,255),
+	//                      world_to_clip, *ft, *hb);
+	//     lines_down += 1.5f; // line spacing in "H" units
+	// }
 
 	GL_ERRORS();
 }
@@ -631,9 +705,11 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 		// for (auto &onc : pages[current_page_id].running_commands)
 		// 	command_queue.push_back(onc);
 		// execute_command_sequence({});
-		for (auto &cmd : pages[current_page_id].running_commands) {
+		for (auto &cmd : pages[current_page_id].running_commands)
+		{
 			printf("running on to(): running command type: %d\n", cmd.type);
-			if (execute_command(cmd)) break;
+			if (execute_command(cmd))
+				break;
 		}
 	}
 	else if (cmd.type == PageCommand::GET)
@@ -682,6 +758,51 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 		}
 		printf("\n");
 	}
+	else if (cmd.type == PageCommand::SET)
+	{
+		// if object name starts with "deskmate", remove any existing deskmate the player has
+		// if (cmd.obj_name.rfind("deskmate", 0) == 0)
+		// {
+		// 	// find any existing deskmate key and clear it
+		// 	std::string existing;
+		// 	for (auto &p : objects)
+		// 	{
+		// 		if (p.first.rfind("deskmate", 0) == 0 && p.second != 0)
+		// 		{
+		// 			existing = p.first;
+		// 			break;
+		// 		}
+		// 	}
+		// 	if (!existing.empty())
+		// 	{
+		// 		objects[existing] = 0;
+		// 		printf("replaced existing %s\n", existing.c_str());
+		// 	}
+		// }
+
+		// ensure object exists
+		if (objects.find(cmd.obj_name) == objects.end())
+			objects[cmd.obj_name] = 0;
+		objects[cmd.obj_name] = cmd.amount; // direct assignment
+
+		if (objects["money"] < 0)
+		{
+			current_page_id = 14; // game failure
+		}
+
+		if (objects["rank"] <= 0)
+		{
+			objects["rank"] = 1;
+		}
+
+		printf("set(%s, %d) => %d\n", cmd.obj_name.c_str(), cmd.amount, objects[cmd.obj_name]);
+		printf("objects now:");
+		for (auto &p : objects)
+		{
+			printf(" %s=%d", p.first.c_str(), p.second);
+		}
+		printf("\n");
+	}
 	else if (cmd.type == PageCommand::IF)
 	{
 		// evaluate condition
@@ -708,12 +829,12 @@ bool PlayMode::execute_command(const PageCommand &cmd)
 		if (cond)
 		{
 			// push subcommands to front in order
-			for (auto &subcmd : cmd.subcommands) {
+			for (auto &subcmd : cmd.subcommands)
+			{
 				printf("  subcommand type: %d\n", subcmd.type);
 				execute_command(subcmd);
 			}
 			return true;
-
 		}
 	}
 	return false;

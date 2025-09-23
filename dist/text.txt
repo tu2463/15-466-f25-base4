@@ -1,6 +1,6 @@
 get(money,1000)
 get(rank,12)
-get(deskmate10, 1)
+get(deskmate, 10)
 
 Page: Classroom
 ID: 0
@@ -26,77 +26,77 @@ Option[r,{restart()}]: Restart game (press r)
 Page: Student 1
 Description: A really smart, excellent person in every aspects, probably wont' let you copy her unless you give her really a lot of money. Originally sitting with Student 4
 Option[1,{get(money,-600);get(rank,-10);get(copy1,1)}]: "Can I copy you during exam?" (-$600, expected rank+10) (press 1)
-Option[2,{get(money,-50);get(deskmate4,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,4)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 2
 ID: 2
 Description: A reallt smart, excellent student, just like Student 1. Student 1 and 2 are competing for the top 1 rank. Originally sitting with Student 6
 Option[1,{get(money,-500);get(rank,-9);get(copy2,1)}]: "Can I copy you during exam?" (-$500, expected rank+9) (press 1)
-Option[2,{get(money,-50);get(deskmate6,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,6)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 3
 ID: 3
 Description: A good student 3, originally sitting with Student 9
 Option[1,{get(money,-200);get(rank,-4);get(copy3,1)}]: "Can I copy you during exam?" (-$200, expected rank+4) (press 1)
-Option[2,{get(money,-50);get(deskmate9,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,9)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 4
 ID: 4
 Description: He's so nervous at the exam! Hope he can get a good grade. Originally sitting with Student 1 
 Option[1,{get(money,-150);get(rank,-2);get(copy4,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate1,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,1)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 5
 ID: 5
 Description: A clever student. Willing to help. Originally sitting with Student 7
 Option[1,{get(money,-150);get(rank,-2);get(copy5,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate7,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,7)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 6
 ID: 6
 Description: A clever student. Willing to help. Originally sitting with Student 2
 Option[1,{get(money,-150);get(rank,-2);get(copy6,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate2,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,2)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 7
 ID: 7
 Description: Didn't really see this person very often. What was her name again? Originally sitting with Student 5
 Option[1,{get(money,-150);get(rank,-2);get(copy7,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate5,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,5)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 8
 ID: 8
 Description: "I don't really care about this exam tbh. " He said, "I'm rich." Originally sitting with Student 11
 Option[1,{get(money,-150);get(rank,-2);get(copy8,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate11,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,11)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 9
 ID: 9
 Description: He's the kind of person who always falls asleep at class, so the teacher moves his seat to the front row. Originally sitting with Student 3
 Option[1,{get(money,-150);get(rank,-2);get(copy9,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
-Option[2,{get(money,-50);get(deskmate3,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,3)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 10
 ID: 10
 Description: A diligent student, but somehow always don't get a good score. Originally sitting with you.
 Option[1,{get(money,-50);get(rank,-1);get(copy10,1)}]: "Can I copy you during exam?" (-$50, expected rank+1) (press 1)
-Option[2,{get(money,-50);get(deskmate10,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,10)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 11
 ID: 11
 Description: A diligent student, but somehow always don't get a good score. Originally sitting with Student 8.
 Option[1,{get(money,-50);get(rank,-1);get(copy10,1)}]: "Can I copy you during exam?" (-$50, expected rank+1) (press 1)
-Option[2,{get(money,-50);get(deskmate8,1)}]: "Can we switch seat?" (-$50) (press 2)
+Option[2,{get(money,-50);set(deskmate,8)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Grader
