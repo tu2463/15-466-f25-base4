@@ -101,7 +101,7 @@ Option[b,{to(0)}]: Back (press b)
 Page: Grader
 ID: 12
 Description: She grades your exam.
-Option[1,{get(money,-550);get(rank,-3)}]: "Hey ma'am, can you do me a favor..." (-$550, expected rank+3) (press 1)
+Option[1,{get(money,-550);get(graderHelp,1);get(rank,-3)}]: "Hey ma'am, can you do me a favor..." (-$550, expected rank+3) (press 1)
 Option[b,{to(0)}]: Back (press b) 
 
 Page: Proctor
@@ -151,9 +151,15 @@ Page: You didn't score high enough...
 ID: 20
 Description: It's just so close...
 
-Page: Grading Exams
+Page: Grading exams...
 ID: 21
 Description: You just finished the exam... Let's see how well you will perform...
+If[larger(graderHelp,0)]:{get(rank,-3);to(22)}
+If[smaller(graderHelp,1)]:{to(20)}
+
+Page: Publishing exam results...
+ID: 22
+Description: Let's see how well you will perform...
 If[larger(rank,6)]:{to(20)}
 If[smaller(rank,4)]:{to(16)}
 If[smaller(rank,5)]:{to(17)}
