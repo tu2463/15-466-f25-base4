@@ -4,7 +4,7 @@ get(deskmate, 10)
 
 Page: Classroom
 ID: 0
-Description: You a middle school kid ranked as the 12th by grade in a 12-person class. There’s an upcoming important exam, and only the top half (rank 1-6) students in the exam can go to a high school. 
+Description: You’re the 12th out of 12 in class. Only the top 6 survive the exam to high school. Studying won’t save you now… but you’ve got $1000. Time to spend it wisely.
 Option[1,{to(1)}]: Student 1 (press 1)
 Option[2,{to(2)}]: Student 2 (press 2)
 Option[3,{to(3)}]: Student 3 (press 3)
@@ -23,21 +23,21 @@ Text: --
 Option[s,{to(15)}]: Start exam! (press s)
 
 Page: Student 1
-Description: A really smart, excellent person in every aspects, probably wont' let you copy her unless you give her really a lot of money. Originally sitting with Student 4
+Description: Brilliant, flawless. Copying from her will cost you a lot. Originally sitting with Student 4
 Option[1,{get(money,-600);get(rank,-10);get(copy1,1)}]: "Can I copy you during exam?" (-$600, expected rank+10) (press 1)
 Option[2,{get(money,-50);set(deskmate,4)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 2
 ID: 2
-Description: A reallt smart, excellent student, just like Student 1. Student 1 and 2 are competing for the top 1 rank. Originally sitting with Student 6
+Description: A prodigy, just like Student 1.They are competing for rank 1. Originally sitting with Student 6
 Option[1,{get(money,-500);get(rank,-9);get(copy2,1)}]: "Can I copy you during exam?" (-$500, expected rank+9) (press 1)
 Option[2,{get(money,-50);set(deskmate,6)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 3
 ID: 3
-Description: A good student 3, originally sitting with Student 9
+Description: Solid and reliable. Originally sitting with Student 9
 Option[1,{get(money,-200);get(rank,-4);get(copy3,1)}]: "Can I copy you during exam?" (-$200, expected rank+4) (press 1)
 Option[2,{get(money,-50);set(deskmate,9)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
@@ -51,14 +51,14 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: Student 5
 ID: 5
-Description: A clever student. Willing to help. Originally sitting with Student 7
+Description: Clever, easygoing. Doesn’t mind helping. Originally sitting with Student 7
 Option[1,{get(money,-150);get(rank,-2);get(copy5,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
 Option[2,{get(money,-50);set(deskmate,7)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 6
 ID: 6
-Description: A clever student. Willing to help. Originally sitting with Student 2
+Description: Smart, approachable. Originally sitting with Student 2
 Option[1,{get(money,-150);get(rank,-2);get(copy6,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
 Option[2,{get(money,-50);set(deskmate,2)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
@@ -72,28 +72,28 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: Student 8
 ID: 8
-Description: "I don't really care about this exam tbh. " He said, "I'm rich." Originally sitting with Student 11
+Description: “Grades don’t matter, I’m rich,” He shurgs. Originally sitting with Student 11
 Option[1,{get(money,-150);get(rank,-2);get(copy8,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
 Option[2,{get(money,-50);set(deskmate,11)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 9
 ID: 9
-Description: He's the kind of person who always falls asleep at class, so the teacher moves his seat to the front row. Originally sitting with Student 3
+Description: Always sleeps through class, so the teacher moves his seat to the front row. Originally sitting with Student 3
 Option[1,{get(money,-150);get(rank,-2);get(copy9,1)}]: "Can I copy you during exam?" (-$150, expected rank+2) (press 1)
 Option[2,{get(money,-50);set(deskmate,3)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 10
 ID: 10
-Description: A diligent student, but somehow always don't get a good score. Originally sitting with you.
+Description: Hard-working but unlucky. Originally sitting with you.
 Option[1,{get(money,-50);get(rank,-1);get(copy10,1)}]: "Can I copy you during exam?" (-$50, expected rank+1) (press 1)
 Option[2,{get(money,-50);set(deskmate,10)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
 Page: Student 11
 ID: 11
-Description: A diligent student, but somehow always don't get a good score. Originally sitting with Student 8.
+Description: Diligent, but somehow always don't get a good score. Originally sitting with Student 8.
 Option[1,{get(money,-50);get(rank,-1);get(copy10,1)}]: "Can I copy you during exam?" (-$50, expected rank+1) (press 1)
 Option[2,{get(money,-50);set(deskmate,8)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
@@ -112,27 +112,24 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: You gave up!
 ID: 14
-Description: You are running out of money... Poor you!
+Description: Money’s gone. Dreams are gone.
 
-Page: Grading Exams
+Page: Exam Start
 ID: 15
-Description: You just finished the exam... Let's see how well you will perform...
+Description: You are taking the exam now...
 If[larger(rank,6)]:{to(20)}
 If[smaller(canCopy,1)]:{to(19)}
 set(rank,12)
-If[larger(deskmate,10);larger(copy11,0)]:{get(rank,-1)}
-If[larger(deskmate,9);larger(copy10,0)]:{get(rank,-1)}
-If[larger(deskmate,8);larger(copy8,0)]:{get(rank,-2)}
-If[larger(deskmate,7);larger(copy7,0)]:{get(rank,-2)}
-If[larger(deskmate,6);larger(copy6,0)]:{get(rank,-2)}
-If[larger(deskmate,5);larger(copy5,0)]:{get(rank,-2)}
-If[larger(deskmate,4);larger(copy4,0)]:{get(rank,-2)}
-If[larger(deskmate,3);larger(copy3,0)]:{get(rank,-4)}
-If[larger(deskmate,2);larger(copy2,0)]:{get(rank,-9)}
-If[larger(deskmate,1);larger(copy1,0)]:{get(rank,-10)}
-If[smaller(rank,4)]:{to(16)}
-If[smaller(rank,5)]:{to(17)}
-If[smaller(rank,6)]:{to(18)}
+If[larger(deskmate,10);larger(copy11,0)]:{get(rank,-1);to(21)}
+If[larger(deskmate,9);larger(copy10,0)]:{get(rank,-1);to(21)}
+If[larger(deskmate,8);larger(copy8,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,7);larger(copy7,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,6);larger(copy6,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,5);larger(copy5,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,4);larger(copy4,0)]:{get(rank,-2);to(21)}
+If[larger(deskmate,3);larger(copy3,0)]:{get(rank,-4);to(21)}
+If[larger(deskmate,2);larger(copy2,0)]:{get(rank,-9);to(21)}
+If[larger(deskmate,1);larger(copy1,0)]:{get(rank,-10);to(21)}
 
 Page: You are caught!
 ID: 16
@@ -153,3 +150,11 @@ Description: The proctor caught you when you were trying to copy from your deskm
 Page: You didn't score high enough...
 ID: 20
 Description: It's just so close...
+
+Page: Grading Exams
+ID: 21
+Description: You just finished the exam... Let's see how well you will perform...
+If[larger(rank,6)]:{to(20)}
+If[smaller(rank,4)]:{to(16)}
+If[smaller(rank,5)]:{to(17)}
+If[smaller(rank,6)]:{to(18)}

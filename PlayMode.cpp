@@ -63,32 +63,38 @@ std::vector<Page> loadPages(const std::string &filename, std::unordered_map<std:
 					objects_out[name] += std::stoi(amount);
 				}
 			}
-			else if (line.find("set(") == 0)
+			continue;
+		}
+		if (line.find("set(") == 0)
+		{
+			PageCommand pc;
+			pc.type = PageCommand::SET;
+			size_t b = line.find('(');
+			size_t e = line.find(')');
+			if (b != std::string::npos && e != std::string::npos && e > b)
 			{
-				size_t b = line.find('(');
-				size_t e = line.find(')');
-				if (b != std::string::npos && e != std::string::npos && e > b)
+				std::string inside = line.substr(b + 1, e - b - 1);
+				size_t comma = inside.find(',');
+				if (comma != std::string::npos)
 				{
-					std::string inside = line.substr(b + 1, e - b - 1);
-					size_t comma = inside.find(',');
-					if (comma != std::string::npos)
-					{
-						std::string name = inside.substr(0, comma);
-						std::string amount = inside.substr(comma + 1);
-						// trim
-						while (!name.empty() && isspace((unsigned char)name.front()))
-							name.erase(name.begin());
-						while (!name.empty() && isspace((unsigned char)name.back()))
-							name.pop_back();
-						while (!amount.empty() && isspace((unsigned char)amount.front()))
-							amount.erase(amount.begin());
-						while (!amount.empty() && isspace((unsigned char)amount.back()))
-							amount.pop_back();
-						objects_out[name] = std::stoi(amount);
-					}
+					std::string name = inside.substr(0, comma);
+					std::string amount = inside.substr(comma + 1);
+					// trim
+					while (!name.empty() && isspace((unsigned char)name.front()))
+						name.erase(name.begin());
+					while (!name.empty() && isspace((unsigned char)name.back()))
+						name.pop_back();
+					while (!amount.empty() && isspace((unsigned char)amount.front()))
+						amount.erase(amount.begin());
+					while (!amount.empty() && isspace((unsigned char)amount.back()))
+						amount.pop_back();
+					pc.obj_name = name;
+					pc.amount = std::stoi(amount);
+					objects_out[name] = std::stoi(amount);
 				}
-				continue;
 			}
+			current_page.running_commands.push_back(pc);
+			printf("pushed to running_commands: set(%s,%d)\n", pc.obj_name.c_str(), pc.amount);
 			continue;
 		}
 		if (line.find("to(") == 0)

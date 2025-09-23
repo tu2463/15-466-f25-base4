@@ -10,7 +10,7 @@ struct PageCommand {
     enum Type { TO, GET, SET, IF } type;
     // for TO:
     int to_id = 0;
-    // for GET:
+    // for GET/SET:
     std::string obj_name;
     int amount = 0;
     // for IF:
