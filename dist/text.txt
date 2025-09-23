@@ -40,8 +40,8 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: Student 3
 ID: 3
-Description: Solid and reliable. Originally sitting with Student 9
-Option[1,{get(money,-200);get(expected_rank,-4);get(copy3,1)}]: "Can I copy you during exam?" (-$200, expected rank+4) (press 1)
+Description: Reliable and easygoing. Originally sitting with Student 9
+Option[1,{get(money,-100);get(expected_rank,-5);get(copy3,1)}]: "Can I copy you during exam?" (-$100, expected rank+5) (press 1)
 Option[2,{get(money,-50);set(deskmate,9)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
 
@@ -54,7 +54,7 @@ Option[b,{to(0)}]: Back (press b)
 
 Page: Student 5
 ID: 5
-Description: Clever, easygoing. Doesn’t mind helping. Originally sitting with Student 7
+Description: Clever. Doesn’t mind helping. Originally sitting with Student 7
 Option[1,{get(money,-75);get(expected_rank,-2);get(copy5,1)}]: "Can I copy you during exam?" (-$75, expected rank+1) (press 1)
 Option[2,{get(money,-50);set(deskmate,7)}]: "Can we switch seat?" (-$50) (press 2)
 Option[b,{to(0)}]: Back (press b)
@@ -110,7 +110,7 @@ Option[b,{to(0)}]: Back (press b)
 Page: Proctor
 ID: 13
 Description: He'll be looking at everyone during the exam.
-Option[1,{get(money,-300);get(canCopy,1)}]: "We both know you’ve got bigger things to worry about than my desk..." (-$300, then he will ignore you during the exam) (press 1)
+Option[1,{get(money,-300);get(canCopy,1)}]: "I know you have bigger things to worry about than me..." (-$300, he will ignore you during the exam) (press 1)
 Option[b,{to(0)}]: Back (press b)
 
 Page: You gave up!
@@ -130,7 +130,7 @@ If[larger(deskmate,6);smaller(deskmate,8);larger(copy7,0)]:{get(rank,-1);to(21)}
 If[larger(deskmate,5);smaller(deskmate,7);larger(copy6,0)]:{get(rank,-1);to(21)}
 If[larger(deskmate,4);smaller(deskmate,6);larger(copy5,0)]:{get(rank,-2);to(21)}
 If[larger(deskmate,3);smaller(deskmate,5);larger(copy4,0)]:{get(rank,-3);to(21)}
-If[larger(deskmate,2);smaller(deskmate,4);larger(copy3,0)]:{get(rank,-4);to(21)}
+If[larger(deskmate,2);smaller(deskmate,4);larger(copy3,0)]:{get(rank,-5);to(21)}
 If[larger(deskmate,1);smaller(deskmate,3);larger(copy2,0)]:{get(rank,-9);to(21)}
 If[larger(deskmate,0);smaller(deskmate,2);larger(copy1,0)]:{get(rank,-10);to(21)}
 If[larger(deskmate,0)]:{to(21)}
